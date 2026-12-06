@@ -9,6 +9,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using FModel.Framework.Packing;
 using FModel.Localization;
+using FModel.Settings;
 using FModel.ViewModels;
 using Microsoft.Win32;
 using Ookii.Dialogs.Wpf;
@@ -141,6 +142,39 @@ public partial class PackWorkspaceView
         var dialog = new OpenFileDialog { Filter = "Unreal pak (*.pak)|*.pak" };
         if (dialog.ShowDialog() == true)
             await _viewModel.AddPakSourceAsync(dialog.FileName);
+    }
+
+    private void OnAddGameProfileSourceClick(object sender, RoutedEventArgs e)
+    {
+        UserSettings.Default.EnsureProfiles();
+        var current = UserSettings.Default.CurrentDir?.GameDirectory;
+        var profiles = UserSettings.Default.Profiles
+            .Where(profile => profile.Settings != null &&
+                              !string.Equals(profile.Settings.GameDirectory, current, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(profile => profile.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (profiles.Count == 0)
+        {
+            MessageBox.Show(L("Pack_NoOtherProfiles"), L("Pack_Title"), MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var menu = new ContextMenu();
+        foreach (var profile in profiles)
+        {
+            var item = new MenuItem
+            {
+                Header = profile.Name,
+                ToolTip = profile.Settings.GameDirectory
+            };
+            item.Click += async (_, _) => await _viewModel.AddGameProfileSourceAsync(profile);
+            menu.Items.Add(item);
+        }
+
+        menu.PlacementTarget = sender as Button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
     }
 
     private void OnFolderSelected(object sender, RoutedPropertyChangedEventArgs<object> e) =>

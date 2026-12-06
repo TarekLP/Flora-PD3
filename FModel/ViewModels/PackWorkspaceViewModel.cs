@@ -10,6 +10,7 @@ using FModel.Framework;
 using FModel.Framework.Packing;
 using FModel.Localization;
 using FModel.Services;
+using FModel.Settings;
 using Serilog;
 
 namespace FModel.ViewModels;
@@ -177,6 +178,37 @@ public sealed class PackWorkspaceViewModel : ViewModel
         catch (Exception e)
         {
             Log.Error(e, "Failed to open {Pak} as a pack source", pakFile);
+            Status = string.Format(L("Pack_StatusFailed"), e.Message);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    /// <summary>Mounts a saved game profile so files from another game can be packed without restarting Flora.</summary>
+    public async Task AddGameProfileSourceAsync(GameProfile profile)
+    {
+        if (profile?.Settings == null)
+            return;
+
+        if (Sources.OfType<ArchiveSource>().FirstOrDefault(o => string.Equals(o.Name, profile.Name, StringComparison.Ordinal)) is { } existing)
+        {
+            SelectedSource = existing;
+            return;
+        }
+
+        IsBusy = true;
+        Status = string.Format(L("Pack_StatusOpening"), profile.Name);
+        try
+        {
+            var source = await Task.Run(() => GameProfileSource.Open(profile));
+            Sources.Add(source);
+            SelectedSource = source;
+        }
+        catch (Exception e)
+        {
+            Log.Error(e, "Failed to mount game profile {Profile} as a pack source", profile.Name);
             Status = string.Format(L("Pack_StatusFailed"), e.Message);
         }
         finally

@@ -35,33 +35,66 @@ public class GameSelectorViewModel : ViewModel
         public IList<CustomDirectory> CustomDirectories { get; set; }
     }
 
+    private GameProfile _selectedProfile;
+    public GameProfile SelectedProfile
+    {
+        get => _selectedProfile;
+        set
+        {
+            if (!SetProperty(ref _selectedProfile, value))
+                return;
+
+            _selectedDirectory = value?.Settings;
+            RaisePropertyChanged(nameof(SelectedDirectory));
+        }
+    }
+
     private DirectorySettings _selectedDirectory;
+    /// <summary>Settings of <see cref="SelectedProfile"/>; kept for the existing dialog bindings.</summary>
     public DirectorySettings SelectedDirectory
     {
         get => _selectedDirectory;
-        set => SetProperty(ref _selectedDirectory, value);
+        set
+        {
+            if (SelectedProfile != null)
+                SelectedProfile.Settings = value;
+            if (SetProperty(ref _selectedDirectory, value) && SelectedProfile != null)
+                RaisePropertyChanged(nameof(SelectedProfile));
+        }
     }
 
-    private readonly ObservableCollection<DirectorySettings> _detectedDirectories;
-    public ReadOnlyObservableCollection<DirectorySettings> DetectedDirectories { get; }
+    private readonly ObservableCollection<GameProfile> _profiles;
+    public ReadOnlyObservableCollection<GameProfile> Profiles { get; }
     public ReadOnlyObservableCollection<EGame> UeGames { get; }
 
     public GameSelectorViewModel(string gameDirectory)
     {
-        _detectedDirectories = new ObservableCollection<DirectorySettings>(EnumerateDetectedGames().Where(x => x != null));
-        foreach (var dir in UserSettings.Default.PerDirectory.Values.Where(x => x.IsManual))
+        UserSettings.Default.EnsureProfiles();
+        _profiles = new ObservableCollection<GameProfile>(UserSettings.Default.Profiles);
+
+        foreach (var detected in EnumerateDetectedGames().Where(x => x != null))
         {
-            _detectedDirectories.Add((DirectorySettings) dir.Clone());
+            if (_profiles.Any(profile => IsSameDirectory(profile.Settings, detected.GameDirectory)))
+                continue;
+
+            _profiles.Add(new GameProfile
+            {
+                Name = detected.GameName,
+                Settings = detected,
+                IsDetected = true
+            });
         }
 
-        DetectedDirectories = new ReadOnlyObservableCollection<DirectorySettings>(_detectedDirectories);
+        Profiles = new ReadOnlyObservableCollection<GameProfile>(_profiles);
 
-        if (DetectedDirectories.FirstOrDefault(x => x.GameDirectory == gameDirectory) is { } detectedGame)
-            SelectedDirectory = detectedGame;
+        var selected = _profiles.FirstOrDefault(profile => profile.Id == UserSettings.Default.CurrentProfileId) ??
+                       _profiles.FirstOrDefault(profile => IsSameDirectory(profile.Settings, gameDirectory));
+        if (selected != null)
+            SelectedProfile = selected;
         else if (!string.IsNullOrEmpty(gameDirectory))
             AddUndetectedDir(gameDirectory);
         else
-            SelectedDirectory = DetectedDirectories.FirstOrDefault();
+            SelectedProfile = _profiles.FirstOrDefault();
 
         UeGames = new ReadOnlyObservableCollection<EGame>(new ObservableCollection<EGame>(EnumerateUeGames()));
     }
@@ -69,15 +102,72 @@ public class GameSelectorViewModel : ViewModel
     public void AddUndetectedDir(string gameDirectory) => AddUndetectedDir(gameDirectory.SubstringAfterLast('\\'), gameDirectory);
     public void AddUndetectedDir(string gameName, string gameDirectory)
     {
-        if (TryDetectUeVersion(gameDirectory, out var ueVersion, out var newGameDirectory))
+        if (TryDetectUeVersion(gameDirectory, out var ueVersion, out _))
         {
-            // gameDirectory = newGameDirectory; // directory was changed to point to the correct paks folder
+            // directory was detected, the settings below still use the user-provided path
+        }
+
+        if (_profiles.FirstOrDefault(profile => IsSameDirectory(profile.Settings, gameDirectory)) is { } existing)
+        {
+            SelectedProfile = existing;
+            return;
         }
 
         var setting = DirectorySettings.Default(gameName, gameDirectory, true, ueVersion);
+        var profile = new GameProfile
+        {
+            Name = UserSettings.Default.GetUniqueProfileName(gameName),
+            Settings = setting
+        };
+
+        UserSettings.Default.Profiles.Add(profile);
         UserSettings.Default.PerDirectory[gameDirectory] = setting;
-        _detectedDirectories.Add(setting);
-        SelectedDirectory = DetectedDirectories.Last();
+        _profiles.Add(profile);
+        SelectedProfile = profile;
+        UserSettings.Save();
+    }
+
+    /// <summary>Saves the selected game as a named profile so it survives switching games and moving installs.</summary>
+    public GameProfile SaveSelectedAsProfile(string name)
+    {
+        if (SelectedProfile?.Settings == null)
+            return null;
+
+        if (SelectedProfile.IsDetected)
+        {
+            SelectedProfile.IsDetected = false;
+            SelectedProfile.Name = UserSettings.Default.GetUniqueProfileName(name);
+            if (!UserSettings.Default.Profiles.Contains(SelectedProfile))
+                UserSettings.Default.Profiles.Add(SelectedProfile);
+            UserSettings.Save();
+            return SelectedProfile;
+        }
+
+        var profile = SelectedProfile.Clone();
+        profile.Name = UserSettings.Default.GetUniqueProfileName(name);
+        UserSettings.Default.Profiles.Add(profile);
+        _profiles.Add(profile);
+        SelectedProfile = profile;
+        UserSettings.Save();
+        return profile;
+    }
+
+    public void RenameSelectedProfile(string name)
+    {
+        if (SelectedProfile == null || string.IsNullOrWhiteSpace(name))
+            return;
+
+        var baseName = name.Trim();
+        var candidate = baseName;
+        var index = 2;
+        while (_profiles.Any(profile => profile != SelectedProfile &&
+                                        string.Equals(profile.Name, candidate, StringComparison.OrdinalIgnoreCase)))
+        {
+            candidate = $"{baseName} ({index++})";
+        }
+
+        SelectedProfile.Name = candidate;
+        UserSettings.Save();
     }
 
     private bool TryDetectUeVersion(string gameDirectory, out EGame ueVersion, [MaybeNullWhen(false)] out string newGameDirectory)
@@ -166,11 +256,46 @@ public class GameSelectorViewModel : ViewModel
         }
     }
 
-    public void DeleteSelectedGame()
+    public void DeleteSelectedGame() => DeleteSelectedProfile();
+
+    public void DeleteSelectedProfile()
     {
-        UserSettings.Default.PerDirectory.Remove(SelectedDirectory.GameDirectory); // should not be a problem
-        _detectedDirectories.Remove(SelectedDirectory);
-        SelectedDirectory = DetectedDirectories.Last();
+        if (SelectedProfile == null)
+            return;
+
+        var profile = SelectedProfile;
+        var wasCurrent = profile.Id == UserSettings.Default.CurrentProfileId;
+        UserSettings.Default.DeleteProfile(profile);
+        _profiles.Remove(profile);
+        SelectedProfile = _profiles.FirstOrDefault(candidate => !candidate.IsDetected) ?? _profiles.FirstOrDefault();
+
+        if (wasCurrent)
+        {
+            if (SelectedProfile?.Settings != null)
+                UserSettings.Default.ActivateProfile(SelectedProfile);
+            else
+                UserSettings.Default.CurrentDir = null;
+        }
+
+        UserSettings.Save();
+    }
+
+    private static bool IsSameDirectory(DirectorySettings settings, string directory)
+    {
+        if (settings == null || string.IsNullOrWhiteSpace(directory))
+            return false;
+
+        try
+        {
+            return string.Equals(
+                Path.GetFullPath(settings.GameDirectory ?? string.Empty).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            return string.Equals(settings.GameDirectory, directory, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private IEnumerable<EGame> EnumerateUeGames()

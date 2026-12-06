@@ -4,6 +4,7 @@ using CUE4Parse.UE4.Assets.Exports.Texture;
 using CUE4Parse.UE4.Versions;
 using FModel.Framework;
 using FModel.ViewModels.ApiEndpoints.Models;
+using Newtonsoft.Json;
 
 namespace FModel.Settings;
 
@@ -128,6 +129,12 @@ public class DirectorySettings : ViewModel, ICloneable
 
     public object Clone()
     {
-        return this.MemberwiseClone();
+        return DeepClone();
+    }
+
+    /// <summary>Copies every nested setting so a profile can be edited without touching the original.</summary>
+    public DirectorySettings DeepClone()
+    {
+        return JsonConvert.DeserializeObject<DirectorySettings>(JsonConvert.SerializeObject(this));
     }
 }

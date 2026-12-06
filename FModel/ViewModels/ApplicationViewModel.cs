@@ -101,7 +101,10 @@ public class ApplicationViewModel : ViewModel
 #endif
         LoadingModes = new LoadingModesViewModel();
 
+        UserSettings.Default.EnsureProfiles();
         UserSettings.Default.CurrentDir = AvoidEmptyGameDirectory(false);
+        if (UserSettings.Default.CurrentDir != null)
+            UserSettings.Default.SaveCurrentProfile();
         if (UserSettings.Default.CurrentDir is null)
         {
             //If no game is selected, many things will break before a shutdown request is processed in the normal way.
@@ -138,8 +141,15 @@ public class ApplicationViewModel : ViewModel
     public DirectorySettings AvoidEmptyGameDirectory(bool bAlreadyLaunched)
     {
         var gameDirectory = UserSettings.Default.GameDirectory;
-        if (!bAlreadyLaunched && UserSettings.Default.PerDirectory.TryGetValue(gameDirectory, out var currentDir))
-            return currentDir;
+        if (!bAlreadyLaunched)
+        {
+            // profiles are the source of truth; PerDirectory is only the pre-profile fallback
+            var activeProfile = UserSettings.Default.Profiles.FirstOrDefault(profile => profile.Id == UserSettings.Default.CurrentProfileId);
+            if (activeProfile?.Settings != null)
+                return activeProfile.Settings;
+            if (UserSettings.Default.PerDirectory.TryGetValue(gameDirectory, out var currentDir))
+                return currentDir;
+        }
 
         Status.SetStatus(EStatusKind.Configuring);
         var gameLauncherViewModel = new GameSelectorViewModel(gameDirectory);
@@ -147,12 +157,16 @@ public class ApplicationViewModel : ViewModel
         Status.SetStatus(EStatusKind.Ready);
         if (!result.HasValue || !result.Value) return null;
 
-        UserSettings.Default.GameDirectory = gameLauncherViewModel.SelectedDirectory.GameDirectory;
-        if (!bAlreadyLaunched || UserSettings.Default.CurrentDir.Equals(gameLauncherViewModel.SelectedDirectory))
-            return gameLauncherViewModel.SelectedDirectory;
+        var previous = UserSettings.Default.CurrentDir;
+        var profile = gameLauncherViewModel.SelectedProfile;
+        if (profile?.Settings == null)
+            return null;
 
-        // UserSettings.Save(); // ??? change key then change game, key saved correctly what?
-        UserSettings.Default.CurrentDir = gameLauncherViewModel.SelectedDirectory;
+        UserSettings.Default.ActivateProfile(profile);
+        UserSettings.Default.GameDirectory = profile.Settings.GameDirectory;
+        if (!bAlreadyLaunched || previous == null || ReferenceEquals(previous, profile.Settings))
+            return profile.Settings;
+
         RestartWithWarning();
         return null;
     }
@@ -176,11 +190,16 @@ public class ApplicationViewModel : ViewModel
             if (!result.HasValue || !result.Value)
                 return null;
 
-            UserSettings.Default.GameDirectory = gameLauncherViewModel.SelectedDirectory.GameDirectory;
-            if (UserSettings.Default.CurrentDir.Equals(gameLauncherViewModel.SelectedDirectory))
-                return gameLauncherViewModel.SelectedDirectory;
+            var previous = UserSettings.Default.CurrentDir;
+            var profile = gameLauncherViewModel.SelectedProfile;
+            if (profile?.Settings == null)
+                return null;
 
-            UserSettings.Default.CurrentDir = gameLauncherViewModel.SelectedDirectory;
+            UserSettings.Default.ActivateProfile(profile);
+            UserSettings.Default.GameDirectory = profile.Settings.GameDirectory;
+            if (previous == null || ReferenceEquals(previous, profile.Settings))
+                return profile.Settings;
+
             RestartWithWarning();
             return null;
         }

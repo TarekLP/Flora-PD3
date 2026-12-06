@@ -193,50 +193,7 @@ public class CUE4ParseViewModel : ViewModel
 
     public CUE4ParseViewModel()
     {
-        var currentDir = UserSettings.Default.CurrentDir;
-        var gameDirectory = currentDir.GameDirectory;
-        var versionContainer = new VersionContainer(
-            game: currentDir.UeVersion, platform: currentDir.TexturePlatform,
-            customVersions: new FCustomVersionContainer(currentDir.Versioning.CustomVersions),
-            optionOverrides: currentDir.Versioning.Options,
-            mapStructTypesOverrides: currentDir.Versioning.MapStructTypes);
-        var pathComparer = StringComparer.OrdinalIgnoreCase;
-
-        switch (gameDirectory)
-        {
-            case Constants._FN_LIVE_TRIGGER:
-            {
-                Provider = new StreamedFileProvider("FortniteLive", versionContainer, pathComparer);
-                break;
-            }
-            case Constants._VAL_LIVE_TRIGGER:
-            {
-                Provider = new StreamedFileProvider("ValorantLive", versionContainer, pathComparer);
-                break;
-            }
-            default:
-            {
-                var project = gameDirectory.SubstringBeforeLast(gameDirectory.Contains("eFootball") ? "\\pak" : "\\Content").SubstringAfterLast("\\");
-                Provider = project switch
-                {
-                    "StateOfDecay2" => new DefaultFileProvider(new DirectoryInfo(gameDirectory),
-                    [
-                        new(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\StateOfDecay2\\Saved\\Paks"),
-                        new(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) + "\\StateOfDecay2\\Saved\\DisabledPaks")
-                    ], SearchOption.AllDirectories, versionContainer, pathComparer),
-                    "eFootball" => new DefaultFileProvider(new DirectoryInfo(gameDirectory),
-                    [
-                        new(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) + "\\KONAMI\\eFootball\\ST\\Download")
-                    ], SearchOption.AllDirectories, versionContainer, pathComparer),
-                    _ when versionContainer.Game is EGame.GAME_AshEchoes => new AEDefaultFileProvider(gameDirectory, SearchOption.AllDirectories, versionContainer, pathComparer),
-                    _ when versionContainer.Game is EGame.GAME_BlackStigma => new DefaultFileProvider(gameDirectory, SearchOption.AllDirectories, versionContainer, StringComparer.Ordinal),
-                    _ => new DefaultFileProvider(gameDirectory, SearchOption.AllDirectories, versionContainer, pathComparer)
-                };
-
-                break;
-            }
-        }
-
+        Provider = GameProviderFactory.Create(UserSettings.Default.CurrentDir);
         Provider.ReadScriptData = UserSettings.Default.ReadScriptData;
         Provider.ReadShaderMaps = UserSettings.Default.ReadShaderMaps;
         Provider.ReadNaniteData = true;

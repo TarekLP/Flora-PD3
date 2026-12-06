@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using CUE4Parse.UE4.Assets.Exports.Material;
@@ -38,7 +39,9 @@ namespace FModel.Settings
         public static void Save()
         {
             if (!_bSave || Default == null) return;
-            Default.PerDirectory[Default.CurrentDir.GameDirectory] = Default.CurrentDir;
+            Default.SaveCurrentProfile();
+            if (Default.CurrentDir != null)
+                Default.PerDirectory[Default.CurrentDir.GameDirectory] = Default.CurrentDir;
             File.WriteAllText(FilePath, JsonConvert.SerializeObject(Default, Formatting.Indented));
         }
 
@@ -486,8 +489,184 @@ namespace FModel.Settings
             set => SetProperty(ref _perDirectory, value);
         }
 
+        private IList<GameProfile> _profiles = new List<GameProfile>();
+        /// <summary>Named, install-path-independent game settings.</summary>
+        public IList<GameProfile> Profiles
+        {
+            get => _profiles;
+            set => SetProperty(ref _profiles, value ?? new List<GameProfile>());
+        }
+
+        private string _currentProfileId = string.Empty;
+        /// <summary>Id of the profile currently applied to <see cref="CurrentDir"/>.</summary>
+        public string CurrentProfileId
+        {
+            get => _currentProfileId;
+            set => SetProperty(ref _currentProfileId, value);
+        }
+
         [JsonIgnore]
         public DirectorySettings CurrentDir { get; set; }
+
+        /// <summary>
+        /// Populates <see cref="Profiles"/> from the older directory-keyed settings on first run, then
+        /// resolves <see cref="CurrentProfileId"/> so the active game is always represented by a profile.
+        /// </summary>
+        public void EnsureProfiles()
+        {
+            if (Profiles == null)
+                Profiles = new List<GameProfile>();
+            if (PerDirectory == null)
+                PerDirectory = new Dictionary<string, DirectorySettings>();
+
+            foreach (var (directory, settings) in PerDirectory)
+            {
+                if (settings == null || Profiles.Any(profile => IsSameDirectory(profile.Settings, directory)))
+                    continue;
+
+                Profiles.Add(new GameProfile
+                {
+                    Name = GetProfileName(settings, directory),
+                    Settings = settings
+                });
+            }
+
+            if (CurrentDir == null)
+                return;
+
+            var current = Profiles.FirstOrDefault(profile => profile.Id == CurrentProfileId) ??
+                          Profiles.FirstOrDefault(profile => IsSameDirectory(profile.Settings, CurrentDir.GameDirectory));
+            if (current == null)
+            {
+                current = new GameProfile
+                {
+                    Name = GetProfileName(CurrentDir),
+                    Settings = CurrentDir
+                };
+                Profiles.Add(current);
+            }
+
+            CurrentProfileId = current.Id;
+            if (string.IsNullOrWhiteSpace(current.Name))
+                current.Name = GetProfileName(current.Settings);
+        }
+
+        /// <summary>Stores <see cref="CurrentDir"/> back into its profile, creating one if needed.</summary>
+        public GameProfile SaveCurrentProfile()
+        {
+            if (CurrentDir == null)
+                return null;
+
+            EnsureProfiles();
+            var profile = Profiles.FirstOrDefault(candidate => candidate.Id == CurrentProfileId) ??
+                          Profiles.FirstOrDefault(candidate => IsSameDirectory(candidate.Settings, CurrentDir.GameDirectory));
+            if (profile == null)
+            {
+                profile = new GameProfile
+                {
+                    Name = GetProfileName(CurrentDir),
+                    Settings = CurrentDir
+                };
+                Profiles.Add(profile);
+            }
+
+            profile.Settings = CurrentDir;
+            profile.IsDetected = false;
+            if (string.IsNullOrWhiteSpace(profile.Name))
+                profile.Name = GetProfileName(CurrentDir);
+
+            CurrentProfileId = profile.Id;
+            return profile;
+        }
+
+        /// <summary>Makes a profile the active game. Call <see cref="Save"/> afterwards to persist it.</summary>
+        public void ActivateProfile(GameProfile profile)
+        {
+            if (profile?.Settings == null)
+                return;
+
+            EnsureProfiles();
+            if (profile.IsDetected || !Profiles.Contains(profile))
+            {
+                profile.IsDetected = false;
+                Profiles.Add(profile);
+            }
+
+            CurrentProfileId = profile.Id;
+            CurrentDir = profile.Settings;
+            GameDirectory = profile.Settings.GameDirectory;
+        }
+
+        /// <summary>Copies the current settings into a new, independently editable profile.</summary>
+        public GameProfile CreateProfileFromCurrent(string name)
+        {
+            if (CurrentDir == null)
+                return null;
+
+            var profile = new GameProfile
+            {
+                Name = GetUniqueProfileName(name),
+                Settings = CurrentDir.DeepClone()
+            };
+            Profiles.Add(profile);
+            return profile;
+        }
+
+        public void DeleteProfile(GameProfile profile)
+        {
+            if (profile == null)
+                return;
+
+            Profiles.Remove(profile);
+            if (profile.Settings != null)
+                PerDirectory.Remove(profile.Settings.GameDirectory);
+            if (CurrentProfileId == profile.Id)
+                CurrentProfileId = string.Empty;
+        }
+
+        public string GetUniqueProfileName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                name = CurrentDir == null ? "Game" : GetProfileName(CurrentDir);
+
+            var candidate = name.Trim();
+            var index = 2;
+            while (Profiles.Any(profile => string.Equals(profile.Name, candidate, StringComparison.OrdinalIgnoreCase)))
+            {
+                candidate = $"{name.Trim()} ({index++})";
+            }
+
+            return candidate;
+        }
+
+        private static string GetProfileName(DirectorySettings settings, string fallbackDirectory = null)
+        {
+            if (!string.IsNullOrWhiteSpace(settings?.GameName))
+                return settings.GameName;
+            var directory = settings?.GameDirectory ?? fallbackDirectory;
+            if (string.IsNullOrWhiteSpace(directory))
+                return "Game";
+            var name = Path.GetFileName(directory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            return string.IsNullOrWhiteSpace(name) ? directory : name;
+        }
+
+        private static bool IsSameDirectory(DirectorySettings settings, string directory)
+        {
+            if (settings == null || string.IsNullOrWhiteSpace(directory))
+                return false;
+
+            try
+            {
+                return string.Equals(
+                    Path.GetFullPath(settings.GameDirectory ?? string.Empty).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                    Path.GetFullPath(directory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                    StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception)
+            {
+                return string.Equals(settings.GameDirectory, directory, StringComparison.OrdinalIgnoreCase);
+            }
+        }
 
         /// <summary>
         /// TO DELETEEEEEEEEEEEEE

@@ -55,6 +55,26 @@ public partial class DirectorySelector
         HelloGameMyNameIsDirectory.Clear();
     }
 
+    private void OnRenameProfile(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not GameSelectorViewModel gameLauncherViewModel || gameLauncherViewModel.SelectedProfile == null)
+            return;
+
+        var dialog = new ProfileNameDialog(gameLauncherViewModel.SelectedProfile.Name) { Owner = this };
+        if (dialog.ShowDialog() == true)
+            gameLauncherViewModel.RenameSelectedProfile(dialog.ProfileName);
+    }
+
+    private void OnSaveProfile(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not GameSelectorViewModel gameLauncherViewModel)
+            return;
+
+        var dialog = new ProfileNameDialog(gameLauncherViewModel.SelectedProfile?.Name) { Owner = this };
+        if (dialog.ShowDialog() == true)
+            gameLauncherViewModel.SaveSelectedAsProfile(dialog.ProfileName);
+    }
+
     private void OnDeleteDirectory(object sender, RoutedEventArgs e)
     {
         if (DataContext is not GameSelectorViewModel gameLauncherViewModel)

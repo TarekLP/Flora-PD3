@@ -9,6 +9,7 @@ using CUE4Parse.UE4.Versions;
 using CUE4Parse.Encryption.Aes;
 using CUE4Parse.UE4.Objects.Core.Misc;
 using CUE4Parse.UE4.VirtualFileSystem;
+using FModel.Settings;
 using Serilog;
 
 namespace FModel.Framework.Packing;
@@ -105,6 +106,20 @@ public sealed class FolderSource : PackSource
             foreach (var part in PackPaths.PackageParts)
                 Add(Path.ChangeExtension(path, part).Replace('\\', '/'));
         return result;
+    }
+}
+
+/// <summary>Mounts another saved game profile so its files can be packed alongside the loaded game.</summary>
+public static class GameProfileSource
+{
+    public static ArchiveSource Open(GameProfile profile)
+    {
+        if (profile?.Settings == null)
+            throw new ArgumentException("The game profile has no settings.", nameof(profile));
+
+        var provider = GameProviderFactory.CreateMounted(profile.Settings);
+        Log.Information("Mounted game profile {Profile} for packing: {Count} files", profile.Name, provider.Files.Count);
+        return new ArchiveSource(profile.Name, provider);
     }
 }
 

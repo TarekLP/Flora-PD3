@@ -1101,6 +1101,21 @@
   <data name="DirSelector_DeleteGame" xml:space="preserve">
     <value>Delete Game</value>
   </data>
+  <data name="DirSelector_Profile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="DirSelector_SaveProfile" xml:space="preserve">
+    <value>Save as profile</value>
+  </data>
+  <data name="Profile_Rename" xml:space="preserve">
+    <value>Rename profile</value>
+  </data>
+  <data name="Profile_Title" xml:space="preserve">
+    <value>Game Profile</value>
+  </data>
+  <data name="Profile_Name" xml:space="preserve">
+    <value>Profile name</value>
+  </data>
   <data name="DirSelector_DragDropFolderToQuicklyConfigureNewGame" xml:space="preserve">
     <value>Drag &amp; drop folder to quickly configure new game</value>
   </data>
@@ -1575,6 +1590,15 @@ Only use these tools on games you are allowed to modify. Anti-cheat protected ga
   </data>
   <data name="Pack_AddPak" xml:space="preserve">
     <value>Pak...</value>
+  </data>
+  <data name="Pack_AddProfile" xml:space="preserve">
+    <value>Game profile...</value>
+  </data>
+  <data name="Pack_AddProfile_Tooltip" xml:space="preserve">
+    <value>Mount another saved game profile as a source</value>
+  </data>
+  <data name="Pack_NoOtherProfiles" xml:space="preserve">
+    <value>There are no other saved game profiles. Add a game in the directory selector first.</value>
   </data>
   <data name="Pack_Search" xml:space="preserve">
     <value>Search</value>

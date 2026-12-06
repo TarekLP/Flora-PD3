@@ -45,18 +45,36 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc DirSelector_DetectedGame}" VerticalAlignment="Center" Margin="0 0 0 5" />
-                    <controls:FilterableComboBox Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="3"
-                                                 ItemsSource="{Binding DetectedDirectories}" Margin="0 0 0 5"
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc DirSelector_Profile}" VerticalAlignment="Center" Margin="0 0 0 5" />
+                    <controls:FilterableComboBox Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2"
+                                                 ItemsSource="{Binding Profiles}" Margin="0 0 0 5"
                                                  Style="{StaticResource UComboBox}"
                                                  adonisExtensions:WatermarkExtension.Watermark="{loc:Loc DirSelector_SearchForAGame}"
-                                                 VerticalAlignment="Center" SelectedItem="{Binding SelectedDirectory, Mode=TwoWay}">
+                                                 VerticalAlignment="Center" SelectedItem="{Binding SelectedProfile, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
-                                <TextBlock Text="{Binding GameName, Converter={x:Static converters:StringToGameConverter.Instance}}" />
+                                <TextBlock Text="{Binding Name}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </controls:FilterableComboBox>
+                    <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal" Margin="0 0 0 5">
+                        <Button Style="{DynamicResource {x:Static adonisUi:Styles.AccentButton}}" Padding="0"
+                                Click="OnRenameProfile" ToolTip="{loc:Loc Profile_Rename}" Width="28" Margin="0 0 4 0">
+                            <Viewbox Width="16" Height="16" HorizontalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Fill="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}" Data="{StaticResource NoteIcon}" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                        <Button Style="{DynamicResource {x:Static adonisUi:Styles.AccentButton}}" Padding="0"
+                                Click="OnSaveProfile" ToolTip="{loc:Loc DirSelector_SaveProfile}" Width="28">
+                            <Viewbox Width="16" Height="16" HorizontalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Fill="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}" Data="{StaticResource SaveIcon}" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
 
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc DirSelector_UEVersions}" VerticalAlignment="Center" Margin="0 0 0 5" />
                     <controls:FilterableComboBox Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Margin="0 0 0 5"
@@ -72,16 +90,17 @@
 
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc Menu_Directory}" VerticalAlignment="Center" />
                     <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding SelectedDirectory.GameDirectory, Mode=TwoWay}" />
-                    <Button Grid.Row="2" Grid.Column="4" Content="..." HorizontalAlignment="Right" Click="OnBrowseDirectories" />
-                    <Button Grid.Row="2" Grid.Column="4" Style="{DynamicResource {x:Static adonisUi:Styles.AccentButton}}" Padding="0"
-                            Click="OnDeleteDirectory" Width="{Binding ActualWidth, ElementName=OkGuysButWhoFuckingAsked}" ToolTip="{loc:Loc DirSelector_DeleteGame}"
-                            Visibility="{Binding SelectedDirectory.IsManual, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <Viewbox Width="16" Height="16" HorizontalAlignment="Center">
-                            <Canvas Width="24" Height="24">
-                                <Path Fill="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}" Data="{StaticResource RemoveIcon}" />
-                            </Canvas>
-                        </Viewbox>
-                    </Button>
+                    <StackPanel Grid.Row="2" Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="..." Click="OnBrowseDirectories" />
+                        <Button Style="{DynamicResource {x:Static adonisUi:Styles.AccentButton}}" Padding="0" Margin="4 0 0 0"
+                                Click="OnDeleteDirectory" Width="{Binding ActualWidth, ElementName=OkGuysButWhoFuckingAsked}" ToolTip="{loc:Loc DirSelector_DeleteGame}">
+                            <Viewbox Width="16" Height="16" HorizontalAlignment="Center">
+                                <Canvas Width="24" Height="24">
+                                    <Path Fill="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}" Data="{StaticResource RemoveIcon}" />
+                                </Canvas>
+                            </Viewbox>
+                        </Button>
+                    </StackPanel>
                 </Grid>
 
                 <Separator Style="{StaticResource CustomSeparator}" Tag="{loc:Loc DirSelector_ADDUNDETECTEDGAME}" Margin="0,0,0,0"/>
