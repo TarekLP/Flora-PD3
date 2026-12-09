@@ -16,6 +16,9 @@ public class DynamicApiEndpoint : AbstractApiProvider
 
     public async Task<AesResponse> GetAesKeysAsync(CancellationToken token, string url, string path)
     {
+        if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(path))
+            return new AesResponse();
+
         var body = await GetRequestBody(token, url).ConfigureAwait(false);
         var tokens = body.SelectTokens(path).ToArray();
 
@@ -46,6 +49,9 @@ public class DynamicApiEndpoint : AbstractApiProvider
 
     public async Task<MappingsResponse[]> GetMappingsAsync(CancellationToken token, string url, string path)
     {
+        if (string.IsNullOrWhiteSpace(url) || string.IsNullOrWhiteSpace(path))
+            return [];
+
         var body = await GetRequestBody(token, url).ConfigureAwait(false);
         var tokens = body.SelectTokens(path).ToArray();
 
@@ -64,6 +70,12 @@ public class DynamicApiEndpoint : AbstractApiProvider
 
     public async Task<JToken> GetRequestBody(CancellationToken token, string url)
     {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            Log.Warning("Skipped an API request because its endpoint URL is empty");
+            return JToken.Parse("{}");
+        }
+
         var request = new FRestRequest(url)
         {
             Interceptors = [_interceptor]

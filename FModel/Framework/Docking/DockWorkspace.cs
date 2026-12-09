@@ -46,7 +46,7 @@ public interface IDockPanel
 public static class DockWorkspace
 {
     /// <summary>Where the layout and the window options are saved (a test points it somewhere else).</summary>
-    public static string StorageDirectory { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FModel");
+    public static string StorageDirectory { get; set; } = FloraPaths.Root;
 
     private static string LayoutPath => Path.Combine(StorageDirectory, "DockLayout.xml");
 

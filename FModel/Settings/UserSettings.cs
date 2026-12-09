@@ -24,11 +24,7 @@ namespace FModel.Settings
     public sealed class UserSettings : ViewModel
     {
         public static UserSettings Default { get; set; }
-#if DEBUG
-        public static readonly string FilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FModel", "AppSettings_Debug.json");
-#else
-        public static readonly string FilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FModel", "AppSettings.json");
-#endif
+        public static readonly string FilePath = FloraPaths.SettingsFile;
 
         static UserSettings()
         {
@@ -42,6 +38,7 @@ namespace FModel.Settings
             Default.SaveCurrentProfile();
             if (Default.CurrentDir != null)
                 Default.PerDirectory[Default.CurrentDir.GameDirectory] = Default.CurrentDir;
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
             File.WriteAllText(FilePath, JsonConvert.SerializeObject(Default, Formatting.Indented));
         }
 
@@ -57,7 +54,12 @@ namespace FModel.Settings
         public static bool IsEndpointValid(EEndpointType type, out EndpointSettings endpoint)
         {
             endpoint = Default.CurrentDir.Endpoints[(int) type];
-            return endpoint.Overwrite || endpoint.IsValid;
+            if (endpoint.Overwrite)
+                return !string.IsNullOrWhiteSpace(endpoint.FilePath) && File.Exists(endpoint.FilePath);
+
+            return endpoint.IsValid &&
+                   !string.IsNullOrWhiteSpace(endpoint.Url) &&
+                   !string.IsNullOrWhiteSpace(endpoint.Path);
         }
 
         [JsonIgnore]
@@ -541,7 +543,8 @@ namespace FModel.Settings
                 current = new GameProfile
                 {
                     Name = GetProfileName(CurrentDir),
-                    Settings = CurrentDir
+                    Settings = CurrentDir,
+                    JmapPath = BlueprintSignatureJmapPath ?? string.Empty
                 };
                 Profiles.Add(current);
             }
@@ -571,6 +574,7 @@ namespace FModel.Settings
             }
 
             profile.Settings = CurrentDir;
+            profile.JmapPath = BlueprintSignatureJmapPath ?? string.Empty;
             profile.IsDetected = false;
             if (string.IsNullOrWhiteSpace(profile.Name))
                 profile.Name = GetProfileName(CurrentDir);
@@ -595,6 +599,7 @@ namespace FModel.Settings
             CurrentProfileId = profile.Id;
             CurrentDir = profile.Settings;
             GameDirectory = profile.Settings.GameDirectory;
+            BlueprintSignatureJmapPath = profile.JmapPath ?? string.Empty;
         }
 
         /// <summary>Copies the current settings into a new, independently editable profile.</summary>
@@ -606,7 +611,8 @@ namespace FModel.Settings
             var profile = new GameProfile
             {
                 Name = GetUniqueProfileName(name),
-                Settings = CurrentDir.DeepClone()
+                Settings = CurrentDir.DeepClone(),
+                JmapPath = BlueprintSignatureJmapPath ?? string.Empty
             };
             Profiles.Add(profile);
             return profile;

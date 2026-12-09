@@ -6,162 +6,724 @@
         xmlns:adonisUi="clr-namespace:AdonisUI;assembly=AdonisUI"
         xmlns:adonisControls="clr-namespace:AdonisUI.Controls;assembly=AdonisUI"
         xmlns:adonisExtensions="clr-namespace:AdonisUI.Extensions;assembly=AdonisUI"
-        WindowStartupLocation="CenterScreen" ResizeMode="NoResize" IconVisibility="Collapsed" SizeToContent="Height"
-        MinHeight="{Binding Source={x:Static SystemParameters.MaximizedPrimaryScreenHeight}, Converter={converters:RatioConverter}, ConverterParameter='0.20'}"
-        Width="{Binding Source={x:Static SystemParameters.MaximizedPrimaryScreenWidth}, Converter={converters:RatioConverter}, ConverterParameter='0.25'}"
-        AllowDrop="True">
+        WindowStartupLocation="CenterScreen" ResizeMode="CanResize" IconVisibility="Collapsed"
+        Width="1080" Height="720" MinWidth="920" MinHeight="600"
+        FocusManager.FocusedElement="{Binding ElementName=OkButton}"
+        Background="{DynamicResource BrushSlate}">
     <adonisControls:AdonisWindow.Style>
-        <Style TargetType="adonisControls:AdonisWindow" BasedOn="{StaticResource {x:Type adonisControls:AdonisWindow}}" >
-            <Setter Property="Title" Value="Directory Selector" />
+        <Style TargetType="adonisControls:AdonisWindow" BasedOn="{StaticResource {x:Type adonisControls:AdonisWindow}}">
+            <Setter Property="Title" Value="{loc:Loc DirSelector_Title}" />
         </Style>
     </adonisControls:AdonisWindow.Style>
+
+    <adonisControls:AdonisWindow.Resources>
+        <!-- design_tokens.html palette -->
+        <SolidColorBrush x:Key="BrushAmethyst" Color="#5A189A" />
+        <SolidColorBrush x:Key="BrushLavender" Color="#7B2CBF" />
+        <SolidColorBrush x:Key="BrushPlum" Color="#240046" />
+        <SolidColorBrush x:Key="BrushAsh" Color="#121212" />
+        <SolidColorBrush x:Key="BrushSlate" Color="#050505" />
+        <SolidColorBrush x:Key="BrushG500" Color="#888888" />
+        <SolidColorBrush x:Key="BrushG300" Color="#333333" />
+        <SolidColorBrush x:Key="BrushWhite" Color="#EAEAEA" />
+        <SolidColorBrush x:Key="BrushHeader" Color="#1A1A1A" />
+        <SolidColorBrush x:Key="BrushInput" Color="#0B0B0B" />
+
+        <!-- make Adonis controls (toggles, combos, focus) use the purple accent -->
+        <SolidColorBrush x:Key="{x:Static adonisUi:Brushes.AccentBrush}" Color="#5A189A" />
+        <SolidColorBrush x:Key="{x:Static adonisUi:Brushes.AccentForegroundBrush}" Color="#EAEAEA" />
+
+        <Style x:Key="MutedText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrushG500}" />
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource BrushG500}" />
+            <Setter Property="Margin" Value="0 0 0 10" />
+        </Style>
+
+        <Style x:Key="FieldLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource BrushG500}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="0 0 0 4" />
+        </Style>
+
+        <Style x:Key="SectionCard" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource BrushAsh}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrushG300}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="16" />
+            <Setter Property="Margin" Value="0 0 0 12" />
+        </Style>
+
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Background" Value="{StaticResource BrushInput}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrushG300}" />
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}" />
+            <Setter Property="CaretBrush" Value="{StaticResource BrushWhite}" />
+            <Setter Property="SelectionBrush" Value="{StaticResource BrushLavender}" />
+            <Setter Property="Padding" Value="8 5" />
+        </Style>
+
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}" />
+            <Setter Property="TextElement.Foreground" Value="{StaticResource BrushWhite}" />
+            <Setter Property="Background" Value="{StaticResource BrushInput}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrushG300}" />
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource BrushAmethyst}" />
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="14 8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushLavender}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushPlum}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrushG500}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="14 8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="8" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BrushWhite}" />
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushHeader}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushG300}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="IconButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{StaticResource BrushG500}" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="8" />
+            <Setter Property="MinWidth" Value="30" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Margin" Value="4 0 0 0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" CornerRadius="6" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushG300}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushPlum}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ToolbarButton" TargetType="Button" BasedOn="{StaticResource IconButton}">
+            <Setter Property="Background" Value="{StaticResource BrushHeader}" />
+            <Setter Property="BorderBrush" Value="{StaticResource BrushG300}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}" />
+            <Setter Property="Padding" Value="10 6" />
+        </Style>
+
+        <Style x:Key="ProfileItemStyle" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0 0 0 6" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" CornerRadius="10" Padding="12" Background="Transparent"
+                                BorderThickness="1" BorderBrush="Transparent">
+                            <Grid>
+                                <ContentPresenter />
+                                <Border x:Name="AccentBar" Width="3" CornerRadius="2" HorizontalAlignment="Left"
+                                        Margin="-12 4 0 4" Background="{StaticResource BrushLavender}"
+                                        Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushHeader}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrushPlum}" />
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BrushAmethyst}" />
+                                <Setter TargetName="AccentBar" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </adonisControls:AdonisWindow.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <StackPanel Grid.Row="0" Orientation="Vertical" Margin="10 5 10 10">
-            <TextBlock Text="{loc:Loc AesManager_Instruction}" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center"
-                       Text="{loc:Loc DirSelector_WeLikeToMakeThingsAsSimpleAsPossibleChoo}" />
-        </StackPanel>
+        <!-- hero header -->
+        <Border Grid.Row="0" Padding="26 20">
+            <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#240046" Offset="0" />
+                    <GradientStop Color="#121212" Offset="1" />
+                </LinearGradientBrush>
+            </Border.Background>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-        <GroupBox Grid.Row="1" adonisExtensions:LayerExtension.Layer="2" Margin="10 10 10 18"
-                  Padding="{adonisUi:Space 0}" Background="Transparent">
-            <StackPanel>
-                <Grid x:Name="Hello" Margin="0 5">
+                <Viewbox Grid.ColumnSpan="3" Width="180" Height="180" HorizontalAlignment="Right"
+                         VerticalAlignment="Center" Margin="0 -40 -30 -40" Opacity="0.06" IsHitTestVisible="False">
+                    <Canvas Width="24" Height="24">
+                        <Path Fill="{StaticResource BrushWhite}" Data="{StaticResource WorldIcon}" />
+                    </Canvas>
+                </Viewbox>
+
+                <Border Width="48" Height="48" CornerRadius="12" Background="{StaticResource BrushAmethyst}">
+                    <Viewbox Width="26" Height="26" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Canvas Width="24" Height="24">
+                            <Path Fill="{StaticResource BrushWhite}" Data="{StaticResource WorldIcon}" />
+                        </Canvas>
+                    </Viewbox>
+                </Border>
+
+                <StackPanel Grid.Column="1" Margin="14 0 0 0" VerticalAlignment="Center">
+                    <TextBlock Text="{loc:Loc DirSelector_Title}" FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock Text="{loc:Loc DirSelector_Subtitle}" Style="{StaticResource MutedText}" FontSize="12" Margin="0 3 0 0" />
+                </StackPanel>
+
+                <Button Grid.Column="2" VerticalAlignment="Center" Click="OnAddGame"
+                        Style="{StaticResource PrimaryButton}" Padding="14 8">
+                    <StackPanel Orientation="Horizontal">
+                        <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                            <Canvas Width="24" Height="24">
+                                <Path Fill="{StaticResource BrushWhite}" Data="{StaticResource AddIcon}" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock Text="{loc:Loc DirSelector_AddGame}" Margin="7 0 0 0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="310" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- left: profile list -->
+            <Border Grid.Column="0" Background="{StaticResource BrushAsh}"
+                    BorderBrush="{StaticResource BrushG300}" BorderThickness="0 0 1 0">
+                <Grid Margin="16">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="10" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="5" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc DirSelector_Profile}" VerticalAlignment="Center" Margin="0 0 0 5" />
-                    <controls:FilterableComboBox Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2"
-                                                 ItemsSource="{Binding Profiles}" Margin="0 0 0 5"
-                                                 Style="{StaticResource UComboBox}"
-                                                 adonisExtensions:WatermarkExtension.Watermark="{loc:Loc DirSelector_SearchForAGame}"
-                                                 VerticalAlignment="Center" SelectedItem="{Binding SelectedProfile, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </controls:FilterableComboBox>
-                    <StackPanel Grid.Row="0" Grid.Column="4" Orientation="Horizontal" Margin="0 0 0 5">
-                        <Button Style="{DynamicResource {x:Static adonisUi:Styles.AccentButton}}" Padding="0"
-                                Click="OnRenameProfile" ToolTip="{loc:Loc Profile_Rename}" Width="28" Margin="0 0 4 0">
-                            <Viewbox Width="16" Height="16" HorizontalAlignment="Center">
+                    <Grid Grid.Row="0" Margin="4 2 4 12">
+                        <TextBlock Text="{loc:Loc DirSelector_Games}" Style="{StaticResource SectionTitle}"
+                                   Foreground="{StaticResource BrushWhite}" Margin="0" />
+                        <TextBlock HorizontalAlignment="Right" Text="{Binding Profiles.Count}" Foreground="{StaticResource BrushWhite}" FontSize="11" />
+                    </Grid>
+
+                    <Grid Grid.Row="1">
+                        <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
+                                 ItemContainerStyle="{StaticResource ProfileItemStyle}"
+                                 Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="34" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="30" Height="30" CornerRadius="8" Background="{StaticResource BrushHeader}" VerticalAlignment="Top">
+                                            <Viewbox Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Canvas Width="24" Height="24">
+                                                    <Path Fill="{StaticResource BrushWhite}" Data="{StaticResource WorldIcon}" />
+                                                </Canvas>
+                                            </Viewbox>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="10 0 0 0">
+                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource BrushWhite}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Settings.GameDirectory}" Foreground="{StaticResource BrushWhite}" FontSize="10"
+                                                       Margin="0 2 0 0" TextTrimming="CharacterEllipsis"
+                                                       ToolTip="{Binding Settings.GameDirectory}" />
+                                            <StackPanel Orientation="Horizontal" Margin="0 5 0 0">
+                                                <Border CornerRadius="3" Padding="5 1" Background="{StaticResource BrushHeader}">
+                                                    <TextBlock Text="{Binding Settings.UeVersion, Converter={x:Static converters:EnumToStringConverter.Instance}}"
+                                                               FontSize="8" Foreground="{StaticResource BrushWhite}" />
+                                                </Border>
+                                                <Border Margin="4 0 0 0" CornerRadius="3" Padding="5 1" Background="{StaticResource BrushLavender}">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsDetected}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <TextBlock Text="{loc:Loc DirSelector_Detected}" FontSize="8" Foreground="{StaticResource BrushWhite}" />
+                                                </Border>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <TextBlock Text="{loc:Loc DirSelector_NoProfiles}" TextAlignment="Center"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" Margin="20">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource BrushWhite}" />
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Profiles.Count}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <Button Grid.Row="2" Margin="0 12 0 0" Click="OnAddGame" HorizontalAlignment="Stretch"
+                            Style="{StaticResource SecondaryButton}" Padding="8 6">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Viewbox Width="13" Height="13" VerticalAlignment="Center">
                                 <Canvas Width="24" Height="24">
-                                    <Path Fill="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}" Data="{StaticResource NoteIcon}" />
+                                    <Path Fill="{StaticResource BrushWhite}" Data="{StaticResource DirectoriesAddIcon}" />
                                 </Canvas>
                             </Viewbox>
-                        </Button>
-                        <Button Style="{DynamicResource {x:Static adonisUi:Styles.AccentButton}}" Padding="0"
-                                Click="OnSaveProfile" ToolTip="{loc:Loc DirSelector_SaveProfile}" Width="28">
-                            <Viewbox Width="16" Height="16" HorizontalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Fill="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}" Data="{StaticResource SaveIcon}" />
-                                </Canvas>
-                            </Viewbox>
-                        </Button>
-                    </StackPanel>
-
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc DirSelector_UEVersions}" VerticalAlignment="Center" Margin="0 0 0 5" />
-                    <controls:FilterableComboBox Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Margin="0 0 0 5"
-                                                 ItemsSource="{Binding UeGames}"
-                                                 Style="{StaticResource UComboBox}"
-                                                 VerticalAlignment="Center" SelectedItem="{Binding SelectedDirectory.UeVersion, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding Converter={x:Static converters:EnumToStringConverter.Instance}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </controls:FilterableComboBox>
-
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc Menu_Directory}" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="2" Grid.Column="2" Text="{Binding SelectedDirectory.GameDirectory, Mode=TwoWay}" />
-                    <StackPanel Grid.Row="2" Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right">
-                        <Button Content="..." Click="OnBrowseDirectories" />
-                        <Button Style="{DynamicResource {x:Static adonisUi:Styles.AccentButton}}" Padding="0" Margin="4 0 0 0"
-                                Click="OnDeleteDirectory" Width="{Binding ActualWidth, ElementName=OkGuysButWhoFuckingAsked}" ToolTip="{loc:Loc DirSelector_DeleteGame}">
-                            <Viewbox Width="16" Height="16" HorizontalAlignment="Center">
-                                <Canvas Width="24" Height="24">
-                                    <Path Fill="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}" Data="{StaticResource RemoveIcon}" />
-                                </Canvas>
-                            </Viewbox>
-                        </Button>
-                    </StackPanel>
+                            <TextBlock Text="{loc:Loc DirSelector_AddGame}" Margin="7 0 0 0" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
                 </Grid>
+            </Border>
 
-                <Separator Style="{StaticResource CustomSeparator}" Tag="{loc:Loc DirSelector_ADDUNDETECTEDGAME}" Margin="0,0,0,0"/>
-                <TextBlock Text="{loc:Loc DirSelector_DragDropFolderToQuicklyConfigureNewGame}" 
-                           HorizontalAlignment="Center"
-                           Foreground="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}"
-                           Margin="0,0,0,5" />
-                <Expander x:Name="ManualGameExpander" ExpandDirection="Down" IsExpanded="False">
-                    <Grid MaxWidth="{Binding ActualWidth, ElementName=Hello}">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="5" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+            <!-- right: profile details -->
+            <Grid Grid.Column="1" Margin="20 16 20 0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" CornerRadius="12" Padding="18" Margin="0 0 0 14" BorderThickness="1"
+                        BorderBrush="{StaticResource BrushG300}">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#240046" Offset="0" />
+                            <GradientStop Color="#121212" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="10" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="5" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="5" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc BlueprintEditor_ColumnName}" VerticalAlignment="Center" />
-                        <TextBox x:Name="HelloMyNameIsGame" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="5" />
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc Menu_Directory}" VerticalAlignment="Center" />
-                        <TextBox x:Name="HelloGameMyNameIsDirectory" Grid.Row="2" Grid.Column="2" />
-                        <Button x:Name="OkGuysButWhoFuckingAsked" Grid.Row="2" Grid.Column="4" Content="..." HorizontalAlignment="Right" Click="OnBrowseManualDirectories" />
-                        <Button Grid.Row="2" Grid.Column="6" Style="{DynamicResource {x:Static adonisUi:Styles.AccentButton}}" Padding="0"
-                                Click="OnAddDirectory" ToolTip="{loc:Loc DirSelector_AddGame}" Width="{Binding ActualWidth, ElementName=OkGuysButWhoFuckingAsked}">
-                            <Viewbox Width="16" Height="16" HorizontalAlignment="Center">
+                        <Border Width="54" Height="54" CornerRadius="14" Background="{StaticResource BrushAmethyst}">
+                            <Viewbox Width="28" Height="28" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Canvas Width="24" Height="24">
-                                    <Path Fill="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}" Data="{StaticResource AddIcon}" />
+                                    <Path Fill="{StaticResource BrushWhite}" Data="{StaticResource WorldIcon}" />
                                 </Canvas>
                             </Viewbox>
-                        </Button>
+                        </Border>
+
+                        <StackPanel Grid.Column="1" Margin="14 0 0 0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding SelectedProfile.Name}" FontSize="21" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <Border Margin="8 0 0 0" CornerRadius="3" Padding="5 2" Background="{StaticResource BrushLavender}" VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedProfile.IsDetected}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{loc:Loc DirSelector_Detected}" FontSize="8" Foreground="{StaticResource BrushWhite}" />
+                                </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SelectedDirectory.GameDirectory}" Style="{StaticResource MutedText}" FontSize="11"
+                                       Margin="0 4 0 0" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Margin="0 10 0 0">
+                                <Border Background="{StaticResource BrushG300}" CornerRadius="5" Padding="10 4" Margin="0 0 6 0">
+                                    <TextBlock Text="{Binding SelectedDirectory.UeVersion, Converter={x:Static converters:EnumToStringConverter.Instance}}"
+                                               FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BrushWhite}" />
+                                </Border>
+                                <Border Background="{StaticResource BrushG300}" CornerRadius="5" Padding="10 4">
+                                    <TextBlock Text="{Binding SelectedDirectory.TexturePlatform, Converter={x:Static converters:EnumToStringConverter.Instance}}"
+                                               FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource BrushWhite}" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Style="{StaticResource ToolbarButton}" Click="OnRenameProfile" ToolTip="{loc:Loc Profile_Rename}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Fill="{StaticResource BrushG500}" Data="{StaticResource NoteIcon}" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{loc:Loc Profile_Rename}" Margin="6 0 0 0" VerticalAlignment="Center" FontSize="11" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource ToolbarButton}" Click="OnSaveProfile" ToolTip="{loc:Loc DirSelector_SaveProfile}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Fill="{StaticResource BrushG500}" Data="{StaticResource SaveIcon}" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{loc:Loc DirSelector_SaveProfile}" Margin="6 0 0 0" VerticalAlignment="Center" FontSize="11" />
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource ToolbarButton}" Click="OnDeleteDirectory" ToolTip="{loc:Loc DirSelector_DeleteGame}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Fill="{StaticResource BrushLavender}" Data="{StaticResource RemoveIcon}" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{loc:Loc DirSelector_DeleteGame}" Margin="6 0 0 0" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource BrushLavender}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </Grid>
-                </Expander>
-            </StackPanel>
-        </GroupBox>
+                </Border>
 
-        <Border Grid.Row="2"
-                Background="{DynamicResource {x:Static adonisUi:Brushes.Layer1BackgroundBrush}}"
-                adonisExtensions:LayerExtension.IncreaseLayer="True">
-            <Grid Margin="30, 12, 6, 12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
+                <ScrollViewer x:Name="DetailsScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="2 0 8 0">
+                    <StackPanel>
+                        <!-- game -->
+                        <Border Style="{StaticResource SectionCard}" BorderThickness="1">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Fill="{StaticResource BrushLavender}" Data="{StaticResource ConfigIcon}" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{loc:Loc Settings_Section_Game}" Style="{StaticResource SectionTitle}" Margin="7 0 0 10" />
+                                </StackPanel>
 
-                <Button Grid.Column="1" MinWidth="78" Margin="0 0 12 0" IsDefault="True" IsCancel="False"
-                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="{loc:Loc Common_Ok}" Click="OnClick" />
-                <Button Grid.Column="2" MinWidth="78" Margin="0 0 12 0" IsDefault="False"  IsCancel="True"
-                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Content="{loc:Loc DirSelector_Cancel}" />
+                                <TextBlock Text="{loc:Loc Menu_Directory}" Style="{StaticResource FieldLabel}" />
+                                <Grid Margin="0 0 0 10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Text="{Binding SelectedDirectory.GameDirectory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             adonisExtensions:WatermarkExtension.Watermark="{loc:Loc Menu_Directory}" />
+                                    <Button Grid.Column="1" Content="..." Margin="6 0 0 0" Click="OnBrowseDirectories"
+                                            Style="{StaticResource SecondaryButton}" Padding="8 5" />
+                                </Grid>
+
+                                <TextBlock Text="{loc:Loc DirSelector_UEVersions}" Style="{StaticResource FieldLabel}" />
+                                <controls:FilterableComboBox ItemsSource="{Binding UeGames}" SelectedItem="{Binding SelectedDirectory.UeVersion, Mode=TwoWay}"
+                                                             Style="{StaticResource UComboBox}" Foreground="{StaticResource BrushWhite}" Margin="0 0 0 10">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static converters:EnumToStringConverter.Instance}}"
+                                                       Foreground="{StaticResource BrushWhite}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </controls:FilterableComboBox>
+
+                                <TextBlock Text="{loc:Loc Settings_General_TexturePlatform}" Style="{StaticResource FieldLabel}" />
+                                <controls:FilterableComboBox ItemsSource="{Binding Platforms}" SelectedItem="{Binding SelectedDirectory.TexturePlatform, Mode=TwoWay}"
+                                                             Style="{StaticResource UComboBox}" Foreground="{StaticResource BrushWhite}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={x:Static converters:EnumToStringConverter.Instance}}"
+                                                       Foreground="{StaticResource BrushWhite}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </controls:FilterableComboBox>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- encryption -->
+                        <Border Style="{StaticResource SectionCard}" BorderThickness="1">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Fill="{StaticResource BrushLavender}" Data="{StaticResource KeyIcon}" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{loc:Loc DirSelector_Encryption}" Style="{StaticResource SectionTitle}" Margin="7 0 0 10" />
+                                </StackPanel>
+                                <TextBlock Text="{loc:Loc DirSelector_AesKey}" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding AesMainKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         FontFamily="Consolas" FontSize="12" MinHeight="30"
+                                         adonisExtensions:WatermarkExtension.Watermark="0x..." />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- mappings -->
+                        <Border Style="{StaticResource SectionCard}" BorderThickness="1">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Fill="{StaticResource BrushLavender}" Data="{StaticResource MapIcon}" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{loc:Loc DirSelector_Mappings}" Style="{StaticResource SectionTitle}" Margin="7 0 0 10" />
+                                </StackPanel>
+
+                                <!-- USMAP: URL or local file -->
+                                <Border Background="{StaticResource BrushHeader}" CornerRadius="8" Padding="12" Margin="0 0 0 10">
+                                    <StackPanel>
+                                        <Grid Margin="0 0 0 8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Background="{StaticResource BrushAmethyst}" CornerRadius="3" Padding="6 2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc DirSelector_Usmap}" FontSize="9" Foreground="{StaticResource BrushWhite}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{loc:Loc DirSelector_Usmap_Desc}" Style="{StaticResource MutedText}"
+                                                       FontSize="11" Margin="8 0 0 0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </Grid>
+
+                                        <CheckBox Content="{loc:Loc DirSelector_UsmapLocal}" Margin="0 0 0 8"
+                                                  IsChecked="{Binding MappingEndpoint.Overwrite, Mode=TwoWay}"
+                                                  Style="{DynamicResource {x:Static adonisUi:Styles.ToggleSwitch}}" />
+
+                                        <StackPanel>
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding MappingEndpoint.Overwrite}" Value="False">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <TextBlock Text="{loc:Loc Settings_General_MappingFilePath}" Style="{StaticResource FieldLabel}" />
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Text="{Binding MappingEndpoint.FilePath, Mode=TwoWay}"
+                                                         adonisExtensions:WatermarkExtension.Watermark="{loc:Loc Settings_General_MappingFilePath}" />
+                                                <Button Grid.Column="1" Content="..." Margin="6 0 0 0" Click="OnBrowseMapping"
+                                                        Style="{StaticResource SecondaryButton}" Padding="8 5" />
+                                            </Grid>
+                                        </StackPanel>
+
+                                        <StackPanel>
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding MappingEndpoint.Overwrite}" Value="False">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <TextBlock Text="{loc:Loc DirSelector_MappingUrl}" Style="{StaticResource FieldLabel}" />
+                                            <TextBox Text="{Binding MappingEndpoint.Url, Mode=TwoWay}"
+                                                     adonisExtensions:WatermarkExtension.Watermark="https://..." />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- JMAP: local only -->
+                                <Border Background="{StaticResource BrushHeader}" CornerRadius="8" Padding="12">
+                                    <StackPanel>
+                                        <Grid Margin="0 0 0 8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Background="{StaticResource BrushPlum}" CornerRadius="3" Padding="6 2" VerticalAlignment="Center">
+                                                <TextBlock Text="{loc:Loc DirSelector_Jmap}" FontSize="9" Foreground="{StaticResource BrushWhite}" />
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{loc:Loc DirSelector_Jmap_Desc}" Style="{StaticResource MutedText}"
+                                                       FontSize="11" Margin="8 0 0 0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </Grid>
+                                        <TextBlock Text="{loc:Loc DirSelector_JmapLocalOnly}" Style="{StaticResource MutedText}"
+                                                   FontSize="10" Margin="0 0 0 8" TextWrapping="Wrap" />
+                                        <TextBlock Text="{loc:Loc DirSelector_JmapFile}" Style="{StaticResource FieldLabel}" />
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBox Text="{Binding JmapPath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                     adonisExtensions:WatermarkExtension.Watermark="{loc:Loc DirSelector_JmapFile}" />
+                                            <Button Grid.Column="1" Content="..." Margin="6 0 0 0" Click="OnBrowseJmap"
+                                                    Style="{StaticResource SecondaryButton}" Padding="8 5" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- custom directories -->
+                        <Border Style="{StaticResource SectionCard}" BorderThickness="1">
+                            <StackPanel>
+                                <StackPanel Orientation="Horizontal">
+                                    <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                                        <Canvas Width="24" Height="24">
+                                            <Path Fill="{StaticResource BrushLavender}" Data="{StaticResource DirectoriesIcon}" />
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Text="{loc:Loc DirSelector_CustomDirectories}" Style="{StaticResource SectionTitle}" Margin="7 0 0 10" />
+                                </StackPanel>
+
+                                <ItemsControl ItemsSource="{Binding CustomDirectories}" Margin="0 0 0 10">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource BrushHeader}" CornerRadius="8" Padding="10" Margin="0 0 0 5">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="12" />
+                                                        <TextBlock Text="{Binding DirectoryPath}" Style="{StaticResource MutedText}" FontSize="10"
+                                                                   TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Style="{StaticResource IconButton}" Click="OnRemoveCustomDirectory" ToolTip="{loc:Loc DirSelector_DeleteGame}">
+                                                        <Viewbox Width="12" Height="12">
+                                                            <Canvas Width="24" Height="24">
+                                                                <Path Fill="{StaticResource BrushLavender}" Data="{StaticResource RemoveIcon}" />
+                                                            </Canvas>
+                                                        </Viewbox>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc DirSelector_DirectoryName}" Style="{StaticResource FieldLabel}" Margin="0 0 6 4" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{loc:Loc DirSelector_ArchivePath}" Style="{StaticResource FieldLabel}" Margin="0 0 0 4" />
+                                    <TextBox x:Name="NewDirectoryName" Grid.Row="1" Grid.Column="0" Margin="0 0 6 0"
+                                             adonisExtensions:WatermarkExtension.Watermark="{loc:Loc DirSelector_DirectoryName}" />
+                                    <TextBox x:Name="NewDirectoryPath" Grid.Row="1" Grid.Column="1"
+                                             adonisExtensions:WatermarkExtension.Watermark="/Game/..." />
+                                    <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0 8 0 0"
+                                            Click="OnAddCustomDirectory" Content="{loc:Loc DirSelector_AddCustomDirectory}"
+                                            Style="{StaticResource SecondaryButton}" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <TextBlock Text="{loc:Loc DirSelector_SelectProfile}" TextAlignment="Center"
+                           VerticalAlignment="Center" FontSize="13">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource BrushG500}" />
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedProfile}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </Grid>
+        </Grid>
+
+        <!-- footer -->
+        <Border Grid.Row="2" Padding="20 12" Background="{StaticResource BrushHeader}"
+                BorderBrush="{StaticResource BrushG300}" BorderThickness="0 1 0 0">
+            <Grid>
+                <TextBlock Text="{loc:Loc DirSelector_FooterHint}" Style="{StaticResource MutedText}" FontSize="11" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="{loc:Loc DirSelector_Cancel}" MinWidth="90" Margin="0 0 8 0" IsCancel="True"
+                            Style="{StaticResource SecondaryButton}" />
+                    <Button x:Name="OkButton" Content="{loc:Loc Common_Ok}" MinWidth="90" Click="OnClick"
+                            Style="{StaticResource PrimaryButton}" />
+                </StackPanel>
             </Grid>
         </Border>
-        <controls:DropOverlay Grid.RowSpan="99"
-                              Grid.ColumnSpan="99"
-                              Panel.ZIndex="1000" />
     </Grid>
 </adonisControls:AdonisWindow>

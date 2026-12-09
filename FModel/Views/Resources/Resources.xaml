@@ -1808,6 +1808,7 @@
                                                   IsHitTestVisible="False"
                                                   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                  TextElement.Foreground="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}"
                                                   Content="{TemplateBinding ComboBox.SelectionBoxItem}"
                                                   ContentTemplate="{TemplateBinding ComboBox.SelectionBoxItemTemplate}"
                                                   ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"/>
@@ -1816,7 +1817,8 @@
                                 <TextBox x:Name="PART_EditableTextBox"
                                          IsReadOnly="{TemplateBinding IsReadOnly}"
                                          Background="{TemplateBinding Background}"
-                                         Foreground="{TemplateBinding Foreground}"
+                                         Foreground="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}"
+                                         CaretBrush="{DynamicResource {x:Static adonisUi:Brushes.ForegroundBrush}}"
                                          Visibility="Hidden"
                                          HorizontalAlignment="Stretch"
                                          VerticalAlignment="Stretch"

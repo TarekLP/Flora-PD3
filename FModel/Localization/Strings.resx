@@ -1104,6 +1104,78 @@
   <data name="DirSelector_Profile" xml:space="preserve">
     <value>Profile</value>
   </data>
+  <data name="DirSelector_Title" xml:space="preserve">
+    <value>Game Profiles</value>
+  </data>
+  <data name="DirSelector_Subtitle" xml:space="preserve">
+    <value>Choose a game to explore or pack, or add a new one.</value>
+  </data>
+  <data name="DirSelector_FooterHint" xml:space="preserve">
+    <value>Changes are saved to the selected game profile.</value>
+  </data>
+  <data name="DirSelector_Games" xml:space="preserve">
+    <value>GAMES</value>
+  </data>
+  <data name="DirSelector_Details" xml:space="preserve">
+    <value>PROFILE DETAILS</value>
+  </data>
+  <data name="DirSelector_Encryption" xml:space="preserve">
+    <value>Encryption</value>
+  </data>
+  <data name="DirSelector_AesKey" xml:space="preserve">
+    <value>AES main key</value>
+  </data>
+  <data name="DirSelector_Mappings" xml:space="preserve">
+    <value>Mappings</value>
+  </data>
+  <data name="DirSelector_Usmap" xml:space="preserve">
+    <value>USMAP</value>
+  </data>
+  <data name="DirSelector_Usmap_Desc" xml:space="preserve">
+    <value>Unversioned binary mappings (.usmap)</value>
+  </data>
+  <data name="DirSelector_Jmap" xml:space="preserve">
+    <value>JMAP</value>
+  </data>
+  <data name="DirSelector_Jmap_Desc" xml:space="preserve">
+    <value>JSON mappings (.jmap)</value>
+  </data>
+  <data name="DirSelector_UsmapLocal" xml:space="preserve">
+    <value>Use local USMAP file</value>
+  </data>
+  <data name="DirSelector_JmapFile" xml:space="preserve">
+    <value>JMAP file</value>
+  </data>
+  <data name="DirSelector_JmapLocalOnly" xml:space="preserve">
+    <value>Local file only. Used for blueprint signatures.</value>
+  </data>
+  <data name="DirSelector_MappingUrl" xml:space="preserve">
+    <value>Mapping URL</value>
+  </data>
+  <data name="DirSelector_CustomDirectories" xml:space="preserve">
+    <value>Custom directories</value>
+  </data>
+  <data name="DirSelector_AddCustomDirectory" xml:space="preserve">
+    <value>Add directory</value>
+  </data>
+  <data name="DirSelector_DirectoryName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="DirSelector_ArchivePath" xml:space="preserve">
+    <value>Archive path</value>
+  </data>
+  <data name="DirSelector_Detected" xml:space="preserve">
+    <value>DETECTED</value>
+  </data>
+  <data name="DirSelector_Saved" xml:space="preserve">
+    <value>SAVED</value>
+  </data>
+  <data name="DirSelector_NoProfiles" xml:space="preserve">
+    <value>No games yet. Add one below.</value>
+  </data>
+  <data name="DirSelector_SelectProfile" xml:space="preserve">
+    <value>Select a profile to see its settings.</value>
+  </data>
   <data name="DirSelector_SaveProfile" xml:space="preserve">
     <value>Save as profile</value>
   </data>

@@ -79,10 +79,10 @@ public sealed class AgentConversation
     public bool SentFloraContext { get; set; }
 }
 
-/// <summary>Saved conversations in %AppData%\FModel\Agent\Sessions.</summary>
+/// <summary>Saved conversations in %USERPROFILE%\.tarek\Flora\Agent\Sessions.</summary>
 public static class AgentStore
 {
-    public static string Directory { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FModel", "Agent", "Sessions");
+    public static string Directory { get; } = FloraPaths.AgentSessions;
 
     private static readonly JsonSerializerSettings Settings = new() { NullValueHandling = NullValueHandling.Ignore, Formatting = Formatting.None };
 

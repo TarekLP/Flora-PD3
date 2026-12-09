@@ -45,6 +45,8 @@ public partial class App
 #endif
         base.OnStartup(e);
 
+        FloraPaths.MigrateLegacy();
+
         try
         {
             UserSettings.Default = JsonConvert.DeserializeObject<UserSettings>(
@@ -114,13 +116,13 @@ public partial class App
             UserSettings.Default.ModelDirectory = Path.Combine(UserSettings.Default.OutputDirectory, "Exports");
         }
 
-        Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FModel"));
+        FloraPaths.EnsureDirectory();
         Directory.CreateDirectory(Path.Combine(UserSettings.Default.OutputDirectory, "Backups"));
         if (createMe) Directory.CreateDirectory(Path.Combine(UserSettings.Default.OutputDirectory, "Exports"));
         Directory.CreateDirectory(Path.Combine(UserSettings.Default.OutputDirectory, "Logs"));
         Directory.CreateDirectory(Path.Combine(UserSettings.Default.OutputDirectory, ".data"));
         var outputLogPath = Path.Combine(UserSettings.Default.OutputDirectory, "Logs", $"FModel-CrashDiag-{DateTime.Now:yyyy-MM-dd}.log");
-        var appDataLogDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FModel", "Logs");
+        var appDataLogDir = FloraPaths.Logs;
         Directory.CreateDirectory(appDataLogDir);
         var appDataLogPath = Path.Combine(appDataLogDir, $"FModel-CrashDiag-{DateTime.Now:yyyy-MM-dd}.log");
 

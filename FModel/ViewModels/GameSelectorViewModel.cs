@@ -9,6 +9,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using CUE4Parse.UE4.Assets.Exports.Texture;
 using CUE4Parse.UE4.Objects.Core.Serialization;
 using CUE4Parse.UE4.Versions;
 using CUE4Parse.Utils;
@@ -45,7 +46,7 @@ public class GameSelectorViewModel : ViewModel
                 return;
 
             _selectedDirectory = value?.Settings;
-            RaisePropertyChanged(nameof(SelectedDirectory));
+            RefreshProfileDetails();
         }
     }
 
@@ -58,14 +59,52 @@ public class GameSelectorViewModel : ViewModel
         {
             if (SelectedProfile != null)
                 SelectedProfile.Settings = value;
-            if (SetProperty(ref _selectedDirectory, value) && SelectedProfile != null)
-                RaisePropertyChanged(nameof(SelectedProfile));
+            if (SetProperty(ref _selectedDirectory, value))
+                RefreshProfileDetails();
         }
     }
 
     private readonly ObservableCollection<GameProfile> _profiles;
     public ReadOnlyObservableCollection<GameProfile> Profiles { get; }
     public ReadOnlyObservableCollection<EGame> UeGames { get; }
+    public ReadOnlyObservableCollection<ETexturePlatform> Platforms { get; }
+
+    private ObservableCollection<CustomDirectory> _customDirectories = [];
+    public ObservableCollection<CustomDirectory> CustomDirectories
+    {
+        get => _customDirectories;
+        private set => SetProperty(ref _customDirectories, value);
+    }
+
+    public EndpointSettings AesEndpoint => SelectedDirectory?.Endpoints?.ElementAtOrDefault(0);
+    public EndpointSettings MappingEndpoint => SelectedDirectory?.Endpoints?.ElementAtOrDefault(1);
+
+    public string AesMainKey
+    {
+        get => SelectedDirectory?.AesKeys?.MainKey ?? string.Empty;
+        set
+        {
+            if (SelectedDirectory?.AesKeys == null)
+                return;
+
+            SelectedDirectory.AesKeys.MainKey = value;
+            RaisePropertyChanged(nameof(AesMainKey));
+        }
+    }
+
+    /// <summary>Per-profile blueprint signature JMAP; USMAP is configured through <see cref="MappingEndpoint"/>.</summary>
+    public string JmapPath
+    {
+        get => SelectedProfile?.JmapPath ?? string.Empty;
+        set
+        {
+            if (SelectedProfile == null)
+                return;
+
+            SelectedProfile.JmapPath = value;
+            RaisePropertyChanged(nameof(JmapPath));
+        }
+    }
 
     public GameSelectorViewModel(string gameDirectory)
     {
@@ -97,23 +136,23 @@ public class GameSelectorViewModel : ViewModel
             SelectedProfile = _profiles.FirstOrDefault();
 
         UeGames = new ReadOnlyObservableCollection<EGame>(new ObservableCollection<EGame>(EnumerateUeGames()));
+        Platforms = new ReadOnlyObservableCollection<ETexturePlatform>(new ObservableCollection<ETexturePlatform>(Enum.GetValues<ETexturePlatform>()));
+        RefreshProfileDetails();
     }
 
     public void AddUndetectedDir(string gameDirectory) => AddUndetectedDir(gameDirectory.SubstringAfterLast('\\'), gameDirectory);
     public void AddUndetectedDir(string gameName, string gameDirectory)
     {
-        if (TryDetectUeVersion(gameDirectory, out var ueVersion, out _))
-        {
-            // directory was detected, the settings below still use the user-provided path
-        }
+        TryDetectUeVersion(gameDirectory, out var ueVersion, out var detectedDirectory);
+        var targetDirectory = string.IsNullOrWhiteSpace(detectedDirectory) ? gameDirectory : detectedDirectory;
 
-        if (_profiles.FirstOrDefault(profile => IsSameDirectory(profile.Settings, gameDirectory)) is { } existing)
+        if (_profiles.FirstOrDefault(profile => IsSameDirectory(profile.Settings, targetDirectory)) is { } existing)
         {
             SelectedProfile = existing;
             return;
         }
 
-        var setting = DirectorySettings.Default(gameName, gameDirectory, true, ueVersion);
+        var setting = DirectorySettings.Default(gameName, targetDirectory, true, ueVersion);
         var profile = new GameProfile
         {
             Name = UserSettings.Default.GetUniqueProfileName(gameName),
@@ -121,10 +160,31 @@ public class GameSelectorViewModel : ViewModel
         };
 
         UserSettings.Default.Profiles.Add(profile);
-        UserSettings.Default.PerDirectory[gameDirectory] = setting;
+        UserSettings.Default.PerDirectory[targetDirectory] = setting;
         _profiles.Add(profile);
         SelectedProfile = profile;
         UserSettings.Save();
+    }
+
+    /// <summary>Points the selected profile at another install without creating a second profile.</summary>
+    public void SetSelectedDirectory(string gameDirectory)
+    {
+        if (SelectedDirectory == null || string.IsNullOrWhiteSpace(gameDirectory))
+            return;
+
+        TryDetectUeVersion(gameDirectory, out var ueVersion, out var detectedDirectory);
+        var targetDirectory = string.IsNullOrWhiteSpace(detectedDirectory) ? gameDirectory : detectedDirectory;
+        if (_profiles.FirstOrDefault(profile => profile != SelectedProfile && IsSameDirectory(profile.Settings, targetDirectory)) is { } existing)
+        {
+            SelectedProfile = existing;
+            return;
+        }
+
+        SelectedDirectory.GameDirectory = targetDirectory;
+        SelectedDirectory.UeVersion = ueVersion;
+        UserSettings.Default.PerDirectory[targetDirectory] = SelectedDirectory;
+        UserSettings.Save();
+        RefreshProfileDetails();
     }
 
     /// <summary>Saves the selected game as a named profile so it survives switching games and moving installs.</summary>
@@ -254,6 +314,39 @@ public class GameSelectorViewModel : ViewModel
         {
             return false;
         }
+    }
+
+    /// <summary>Rebuilds the detail-panel collections for the selected profile.</summary>
+    private void RefreshProfileDetails()
+    {
+        RaisePropertyChanged(nameof(SelectedDirectory));
+        RaisePropertyChanged(nameof(AesEndpoint));
+        RaisePropertyChanged(nameof(MappingEndpoint));
+        RaisePropertyChanged(nameof(AesMainKey));
+        RaisePropertyChanged(nameof(JmapPath));
+        CustomDirectories = new ObservableCollection<CustomDirectory>(SelectedDirectory?.Directories ?? []);
+    }
+
+    public void AddCustomDirectory(string header, string path)
+    {
+        if (SelectedDirectory == null || string.IsNullOrWhiteSpace(path))
+            return;
+
+        var directories = SelectedDirectory.Directories?.ToList() ?? [];
+        directories.Add(new CustomDirectory(
+            string.IsNullOrWhiteSpace(header) ? Path.GetFileName(path.TrimEnd('\\', '/')) : header.Trim(),
+            path.Trim()));
+        SelectedDirectory.Directories = directories;
+        RefreshProfileDetails();
+    }
+
+    public void RemoveCustomDirectory(CustomDirectory directory)
+    {
+        if (SelectedDirectory?.Directories == null || directory == null)
+            return;
+
+        SelectedDirectory.Directories.Remove(directory);
+        RefreshProfileDetails();
     }
 
     public void DeleteSelectedGame() => DeleteSelectedProfile();

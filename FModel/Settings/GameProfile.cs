@@ -31,6 +31,14 @@ public sealed class GameProfile : ViewModel
         set => SetProperty(ref _settings, value);
     }
 
+    /// <summary>Blueprint signature mappings file for this game (JMAP only; USMAP lives in the mapping endpoint).</summary>
+    private string _jmapPath = string.Empty;
+    public string JmapPath
+    {
+        get => _jmapPath;
+        set => SetProperty(ref _jmapPath, value);
+    }
+
     /// <summary>A game found on this machine that has not been saved as a profile yet.</summary>
     [JsonIgnore]
     public bool IsDetected { get; set; }
@@ -43,7 +51,8 @@ public sealed class GameProfile : ViewModel
         {
             Id = Guid.NewGuid().ToString("N"),
             Name = Name,
-            Settings = (DirectorySettings) Settings?.Clone()
+            Settings = (DirectorySettings) Settings?.Clone(),
+            JmapPath = JmapPath
         };
         if (clone.Settings != null)
         {

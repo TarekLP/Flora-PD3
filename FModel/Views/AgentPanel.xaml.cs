@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using FModel.Framework;
 using FModel.Framework.BlueprintAgent;
 using FModel.Framework.Docking;
 using FModel.Localization;
@@ -44,7 +45,7 @@ public partial class AgentPanel : IDockPanel
 
         try
         {
-            var dataFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FModel", "WebView2");
+            var dataFolder = FloraPaths.WebView2;
             var environment = await CoreWebView2Environment.CreateAsync(null, dataFolder);
             await Web.EnsureCoreWebView2Async(environment);
         }
