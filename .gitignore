@@ -375,3 +375,6 @@ UAssetAPI/git_commit.txt
 
 # local reference sources
 FModel/Prism-main/
+
+# private design reference, not ready to be published
+design_tokens.html
