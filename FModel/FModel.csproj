@@ -304,8 +304,8 @@
 
   <!-- the blueprint agent's system prompt is the skill Claude Code reads -->
   <ItemGroup>
-    <EmbeddedResource Include="..\.claude\skills\flora-blueprint-bytecode\SKILL.md" LogicalName="FModel.Agent.SKILL.md" Link="Resources\Agent\SKILL.md" />
-    <EmbeddedResource Include="..\.claude\skills\flora-blueprint-bytecode\reference\*.md" LogicalName="FModel.Agent.reference.%(Filename)%(Extension)" Link="Resources\Agent\reference\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\.claude\skills\flora-blueprint-bytecode\SKILL.md" LogicalName="FModel.Agent.SKILL.md" Link="Resources\Agent\SKILL.md" Condition="Exists('..\.claude\skills\flora-blueprint-bytecode\SKILL.md')" />
+    <EmbeddedResource Include="..\.claude\skills\flora-blueprint-bytecode\reference\*.md" LogicalName="FModel.Agent.reference.%(Filename)%(Extension)" Link="Resources\Agent\reference\%(Filename)%(Extension)" Condition="Exists('..\.claude\skills\flora-blueprint-bytecode\reference')" />
   </ItemGroup>
 
   <ItemGroup>
