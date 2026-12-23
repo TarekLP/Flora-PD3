@@ -420,9 +420,9 @@ namespace FModel.BlueprintGraph.Assets
             }
         }
 
-        bool IsUbergraphEvent(KismetExpression[] script)
+        bool IsUbergraphEvent(KismetExpression[]? script)
         {
-            if (script.Length < 3 || UbergraphFunction == null)
+            if (script is not { Length: >= 3 } || UbergraphFunction == null)
                 return false;
             
             return script[^3] switch

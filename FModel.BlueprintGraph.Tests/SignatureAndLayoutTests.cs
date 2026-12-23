@@ -1,8 +1,51 @@
+using System;
+using System.IO;
 using FModel.BlueprintGraph.Signatures;
 using FModel.BlueprintGraph.Widgets;
 using Xunit;
 
 namespace FModel.BlueprintGraph.Tests;
+
+public class JmapDataTests
+{
+    [Fact]
+    public void LoadsEmptyAndHexFlags()
+    {
+        const string json = """
+        {
+          "metadata": { "tool": "test", "engine_version": { "major": 5, "minor": 5 } },
+          "objects": {
+            "/Script/Engine": { "type": "Package" },
+            "/Script/Engine.Actor": { "type": "Class", "outer": "/Script/Engine" },
+            "/Script/Engine.Actor.Foo": {
+              "type": "Function",
+              "outer": "/Script/Engine.Actor",
+              "function_flags": "FUNC_Public | FUNC_Native",
+              "properties": [
+                { "name": "A", "type": "IntProperty", "flags": "" },
+                { "name": "B", "type": "ObjectProperty", "property_class": "/Script/Engine.Actor", "flags": "CPF_ZeroConstructor | 0x2000000000000000" }
+              ]
+            }
+          }
+        }
+        """;
+        var path = Path.Combine(Path.GetTempPath(), $"flora-jmap-{Guid.NewGuid():N}.jmap");
+        try
+        {
+            File.WriteAllText(path, json);
+            var data = new JmapData(path);
+            var function = data.FindFunctionData("/Script/Engine.Actor", "Foo");
+            Assert.NotNull(function);
+            Assert.Equal(2, function!.Params.Count);
+            Assert.Equal("A", function.Params[0]?.Name);
+            Assert.Equal("B", function.Params[1]?.Name);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+}
 
 public class EngineParamNamesTests
 {

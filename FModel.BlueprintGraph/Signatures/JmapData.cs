@@ -78,12 +78,17 @@ public class JmapData : ISignatureProvider
             }
             if (obj.Value.Type == "Enum")
             {
-                _enums.Add(new EnumData(obj.Key)
+                var elements = new Dictionary<string, long>();
+                if (obj.Value.Names != null)
                 {
-                    Elements = obj.Value.Names?.ToDictionary(
-                        o => (o[0] is JsonElement ? (JsonElement)o[0] : default).GetString(),
-                        o => (o[1] is JsonElement ? (JsonElement)o[1] : default).GetInt64())
-                });
+                    foreach (var pair in obj.Value.Names)
+                    {
+                        var name = (pair.Length > 0 && pair[0] is JsonElement nameElement ? nameElement.GetString() : null) ?? "";
+                        var value = pair.Length > 1 && pair[1] is JsonElement valueElement ? valueElement.GetInt64() : 0;
+                        elements.TryAdd(name, value);
+                    }
+                }
+                _enums.Add(new EnumData(obj.Key) { Elements = elements });
             }
         }
 
@@ -93,17 +98,20 @@ public class JmapData : ISignatureProvider
             {
                 var toChange = _objectsLookup[obj.Key];
                 
-                toChange.Outer = _objectsLookup[obj.Value.Outer];
+                toChange.Outer = obj.Value.Outer != null ? _objectsLookup.GetValueOrDefault(obj.Value.Outer) : null;
                 if (obj.Value.SuperStruct != null)
-                    toChange.SuperStruct = _objectsLookup[obj.Value.SuperStruct];
-                toChange.Interfaces = obj.Value.Intefaces?.Select(o => _objectsLookup[o.Class]).ToArray() ?? [];
+                    toChange.SuperStruct = _objectsLookup.GetValueOrDefault(obj.Value.SuperStruct);
+                toChange.Interfaces = obj.Value.Intefaces?
+                    .Select(o => o.Class != null ? _objectsLookup.GetValueOrDefault(o.Class) : null)
+                    .Where(o => o != null)
+                    .ToArray()! ?? [];
             }
             if (obj.Value.Type == "Function")
             {
-                var outer = _objectsLookup[obj.Value.Outer];
+                var outer = obj.Value.Outer != null ? _objectsLookup.GetValueOrDefault(obj.Value.Outer) : null;
                 var func = _functionsLookup[obj.Key];
-                outer.AddFunction(func);
-                func.Outer = _objectsLookup[obj.Value.Outer];
+                outer?.AddFunction(func);
+                func.Outer = outer;
             }
         }
     }
@@ -123,11 +131,10 @@ public class JmapData : ISignatureProvider
             prop.SignatureFunction?.SubstringBeforeLast('.') ?? "");
     }
     
-    private static EFunctionFlags GetFunctionFlags(string flags)
+    private static EFunctionFlags GetFunctionFlags(string? flags)
     {
         EFunctionFlags result = 0;
-        var parts =  flags.Split(" | ");
-        foreach (var flag in parts)
+        foreach (var flag in SplitFlags(flags))
         {
             if (Enum.TryParse(flag, out EFunctionFlags value))
                 result |= value;
@@ -135,16 +142,22 @@ public class JmapData : ISignatureProvider
         return result;
     }
     
-    private static EPropertyFlags GetPropertyFlags(string flags)
+    private static EPropertyFlags GetPropertyFlags(string? flags)
     {
         EPropertyFlags result = 0;
-        var parts =  flags.Split(" | ");
-        foreach (var flag in parts)
+        foreach (var flag in SplitFlags(flags))
         {
-            if (Enum.TryParse(flag[4..], out EPropertyFlags value))
-                result |= value; // remove CPF_ prefix
+            if (Enum.TryParse(flag.StartsWith("CPF_", StringComparison.Ordinal) ? flag[4..] : flag, out EPropertyFlags value))
+                result |= value;
         }
         return result;
+    }
+
+    private static string[] SplitFlags(string? flags)
+    {
+        return string.IsNullOrWhiteSpace(flags)
+            ? []
+            : flags.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     public FunctionData? FindFunctionData(string objName, string funcName)

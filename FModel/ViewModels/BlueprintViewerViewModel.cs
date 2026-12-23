@@ -288,6 +288,9 @@ public class BlueprintViewerViewModel : ViewModel
         StatusText = L(HasSignatureJmap ? "BlueprintViewer_LoadingWithSignatures" : "BlueprintViewer_Loading");
         try
         {
+            // the graph viewer is built from Kismet bytecode, regardless of the JSON export preference
+            _provider.ReadScriptData = true;
+
             var hasWidgetTree = false;
             var items = await Task.Run(() =>
             {

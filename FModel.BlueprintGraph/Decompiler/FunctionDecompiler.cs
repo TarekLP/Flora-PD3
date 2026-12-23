@@ -486,6 +486,9 @@ namespace FModel.BlueprintGraph.Decompiler
         // Get all instructions which was not reached during decompilation due to some errors probably
         private void CheckUnreachedPoints()
         {
+            if (GlobalContext.CurrentFunction.ScriptBytecode == null)
+                return;
+
             var unreachedInstrs = GlobalContext.CurrentFunction.ScriptBytecode.Where(o => o is not EX_EndOfScript && !GlobalContext.ParsedInstructions.Contains(o.StatementIndex));
 
             if (unreachedInstrs.Any())

@@ -33,8 +33,11 @@ namespace FModel.BlueprintGraph.Engine
             return new() { PinCategory = type };
         }
 
-        public static uint GetUbergraphEntryPoint(KismetExpression[] script)
+        public static uint GetUbergraphEntryPoint(KismetExpression[]? script)
         {
+            if (script is not { Length: >= 3 })
+                throw new DecompilerException("Failed to get ubergraph entry point");
+
             KismetExpression? entryPoint = script[^3] switch
             {
                 EX_LocalFinalFunction ex => ex.Parameters[0],
