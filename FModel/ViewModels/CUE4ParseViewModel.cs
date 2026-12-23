@@ -392,8 +392,12 @@ public class CUE4ParseViewModel : ViewModel
     {
         if (!UserSettings.IsEndpointValid(EEndpointType.Mapping, out var endpoint))
         {
-            Provider.MappingsContainer = null;
-            return Task.CompletedTask;
+            endpoint = UserSettings.Default.CurrentDir.Endpoints[(int) EEndpointType.Mapping];
+            if (!TryRecoverMissingMappingFile(endpoint))
+            {
+                Provider.MappingsContainer = null;
+                return Task.CompletedTask;
+            }
         }
 
         return Task.Run(() =>
@@ -452,6 +456,64 @@ public class CUE4ParseViewModel : ViewModel
                 FLogger.Append(l, () => FLogger.Text($"Mappings pulled from '{fileName}'", Constants.WHITE, true));
             }
         });
+    }
+
+    /// <summary>
+    /// A saved mapping path can disappear when the mapping file is regenerated with a new name. Rather than loading
+    /// the game without mappings (every unversioned package then fails), look for a discovered mapping of this game.
+    /// </summary>
+    private bool TryRecoverMissingMappingFile(EndpointSettings endpoint)
+    {
+        if (endpoint == null || !endpoint.Overwrite || string.IsNullOrWhiteSpace(endpoint.FilePath) || File.Exists(endpoint.FilePath))
+            return false;
+
+        string replacement = null;
+        var gameKeys = new[]
+            {
+                Provider.ProjectName,
+                UserSettings.Default.CurrentDir?.GameName
+            }
+            .Where(key => !string.IsNullOrWhiteSpace(key))
+            .Select(NormalizeMappingKey)
+            .Where(key => key.Length >= 3)
+            .Distinct()
+            .ToList();
+
+
+        try
+        {
+            if (gameKeys.Count > 0)
+            {
+                var candidates = MappingDiscovery.Scan(
+                    UserSettings.Default.CurrentDir?.GameDirectory ?? UserSettings.Default.GameDirectory,
+                    UserSettings.Default.OutputDirectory);
+                replacement = candidates
+                    .Where(candidate => gameKeys.Any(key => NormalizeMappingKey(candidate.FileName).Contains(key, StringComparison.Ordinal)))
+                    .OrderByDescending(candidate => candidate.Modified)
+                    .Select(candidate => candidate.Path)
+                    .FirstOrDefault();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Failed to search for a replacement mapping after '{Path}' disappeared", endpoint.FilePath);
+        }
+
+        if (string.IsNullOrWhiteSpace(replacement))
+        {
+            Log.Warning("Configured mapping file '{Path}' does not exist and no replacement was found", endpoint.FilePath);
+            return false;
+        }
+
+        var missingPath = endpoint.FilePath;
+        endpoint.FilePath = replacement;
+        Provider.MappingsContainer = CreateMappingsProvider(replacement);
+        Log.Warning("Configured mapping file '{OldPath}' does not exist; using '{NewPath}' instead", missingPath, replacement);
+        FLogger.Append(ELog.Warning, () => FLogger.Text($"Mapping file not found, using '{Path.GetFileName(replacement)}'", Constants.WHITE, true));
+        return true;
+
+        static string NormalizeMappingKey(string value) =>
+            new(value.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
     }
 
     public static AbstractTypeMappingsProvider CreateMappingsProvider(string path)
