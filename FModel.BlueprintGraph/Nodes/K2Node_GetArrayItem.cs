@@ -1,5 +1,6 @@
 ﻿using CUE4Parse.UE4.Kismet;
 using static FModel.BlueprintGraph.Engine.EngineEnums;
+using static FModel.BlueprintGraph.Engine.EngineBPData;
 using static FModel.BlueprintGraph.Engine.Utils;
 
 namespace FModel.BlueprintGraph.Nodes
@@ -14,9 +15,15 @@ namespace FModel.BlueprintGraph.Nodes
         {
             HeaderHidden = true;
             ShowNameAsBody = true;
+            ArrayPin.SetName("Array");
+            IndexPin.SetName("Dimension 1");
             this.ArrayPin = ArrayPin;
             this.IndexPin = IndexPin;
-            VarPin = new GraphPin("", EEdGraphPinDirection.EGPD_Output, MakePinType(ArrayPin.PinType.PinCategory)); ;
+            var outputType = ArrayPin.PinType;
+            outputType.ContainerType = EPinContainerType.None;
+            // map/array element access keeps the element's own subcategory metadata
+            outputType.IsReference = true;
+            VarPin = new GraphPin("Output", EEdGraphPinDirection.EGPD_Output, outputType);
             MakePins();
         }
 

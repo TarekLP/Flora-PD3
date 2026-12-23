@@ -11,6 +11,7 @@ using System.Text;
 using FModel.BlueprintGraph.Decompiler;
 using FModel.BlueprintGraph.Nodes;
 using static FModel.BlueprintGraph.Engine.EngineBPData;
+using static FModel.BlueprintGraph.Engine.EngineEnums;
 
 namespace FModel.BlueprintGraph.Engine
 {
@@ -247,15 +248,22 @@ namespace FModel.BlueprintGraph.Engine
                     if (exp.Elements.Length > 0)
                         throw new DecompilerException($"EX_MapConst has {exp.Elements.Length} elements ({exp.StatementIndex})");
 
-                    type = PropertiesUtils.KismetPointerToPropertyUnknownType(exp.KeyProperty, game).PinType;
+                    GraphPinType keyType = PropertiesUtils.KismetPointerToPropertyUnknownType(exp.KeyProperty, game).PinType;
+                    GraphPinType valueType = PropertiesUtils.KismetPointerToPropertyUnknownType(exp.ValueProperty, game).PinType;
+                    keyType.PinSubCategory = valueType.PinCategory;
+                    keyType.PinValueTypeSubCategoryObject = valueType.PinSubCategoryObject;
+                    keyType.ContainerType = EPinContainerType.Map;
+                    type = keyType;
                     return true;
                 case EX_ArrayConst exp:
                     value = exp.GetArrayValue(game);
                     type = PropertiesUtils.KismetPointerToPropertyUnknownType(exp.InnerProperty, game).PinType;
+                    type.ContainerType = EPinContainerType.Array;
                     return true;
                 case EX_SetConst exp:
                     value = exp.GetSetValue(game);
                     type = PropertiesUtils.KismetPointerToPropertyUnknownType(exp.InnerProperty, game).PinType;
+                    type.ContainerType = EPinContainerType.Set;
                     return true;
                 case EX_InstanceDelegate exp:
                     value = exp.FunctionName.ToString();

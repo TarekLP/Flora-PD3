@@ -5,9 +5,10 @@ namespace FModel.BlueprintGraph.Nodes
 {
     internal class K2Node_Event : K2Node_FunctionEntry
     {
+        public bool IsOverrideEvent;
+
         public K2Node_Event(string funcName, List<GraphPin> parms, KismetExpression? instr) : base(funcName, parms, instr)
         {
-
         }
     }
 }

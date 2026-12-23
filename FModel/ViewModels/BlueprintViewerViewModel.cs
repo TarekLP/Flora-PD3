@@ -121,6 +121,8 @@ public class BlueprintViewerViewModel : ViewModel
         private set => SetProperty(ref _statusText, value);
     }
 
+    public void SetStatusText(string text) => StatusText = text;
+
     private string _selectionText = string.Empty;
     public string SelectionText
     {

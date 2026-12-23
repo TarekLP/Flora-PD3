@@ -1002,6 +1002,21 @@
   <data name="BlueprintViewer_FitTip" xml:space="preserve">
     <value>缩放以显示整个图</value>
   </data>
+  <data name="BlueprintViewer_Copy" xml:space="preserve">
+    <value>复制</value>
+  </data>
+  <data name="BlueprintViewer_CopyTip" xml:space="preserve">
+    <value>将选中的节点复制为虚幻引擎剪贴板文本 (T3D)。未选中时复制整张图表。</value>
+  </data>
+  <data name="BlueprintViewer_Copied" xml:space="preserve">
+    <value>已将 {0} 个节点复制到剪贴板。</value>
+  </data>
+  <data name="BlueprintViewer_CopyFailed" xml:space="preserve">
+    <value>无法复制到剪贴板：{0}</value>
+  </data>
+  <data name="BlueprintViewer_CopyNone" xml:space="preserve">
+    <value>没有可复制的内容。</value>
+  </data>
   <data name="BlueprintViewer_GoToDefinition" xml:space="preserve">
     <value>转到定义：{0}</value>
   </data>

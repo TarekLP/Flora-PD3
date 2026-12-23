@@ -111,7 +111,7 @@ namespace FModel.BlueprintGraph.Engine
             MakePinType(type, innerProp, keyProp, valueProp, className);
         }
 
-        private string GetClassName(PropertyContainer prop)
+        private string GetClassName(PropertyContainer prop, bool rememberIndex = true)
         {
             FPackageIndex? index;
             if (prop.IsNew)
@@ -144,7 +144,8 @@ namespace FModel.BlueprintGraph.Engine
             }
 
             if (index == null || index.IsNull) { return ""; };
-            PropertyClassPackageIndex = index;
+            if (rememberIndex)
+                PropertyClassPackageIndex = index;
             return index.ResolvedObject?.GetPathName() ?? "";
         }
 
@@ -175,7 +176,9 @@ namespace FModel.BlueprintGraph.Engine
 
                 if (prop.New is FMapProperty map)
                 {
-                    PinType.PinSubCategory = PropTypeToPinType(new PropertyContainer(map.ValueProp!).GetPropType());
+                    PropertyContainer valueContainer = new(map.ValueProp!);
+                    PinType.PinSubCategory = PropTypeToPinType(valueContainer.GetPropType());
+                    PinType.PinValueTypeSubCategoryObject = GetClassName(valueContainer, false);
                 }
             }
             else
@@ -198,7 +201,9 @@ namespace FModel.BlueprintGraph.Engine
 
                 if (prop.Old is UMapProperty map)
                 {
-                    PinType.PinSubCategory = PropTypeToPinType(new PropertyContainer(map.ValueProp.Load<UProperty>()!).GetPropType());
+                    PropertyContainer valueContainer = new(map.ValueProp.Load<UProperty>()!);
+                    PinType.PinSubCategory = PropTypeToPinType(valueContainer.GetPropType());
+                    PinType.PinValueTypeSubCategoryObject = GetClassName(valueContainer, false);
                 }
             }
 
@@ -230,6 +235,8 @@ namespace FModel.BlueprintGraph.Engine
                 PinType.PinCategory = PropTypeToPinType(inner == None || type == "EnumProperty" ? type : inner);
             }
             PinType.PinSubCategoryObject = className == None ? None : className;
+            if (PinType.ContainerType == EPinContainerType.Map && value != None)
+                PinType.PinValueTypeSubCategoryObject = value;
             PinType.IsReference = Flags.HasFlag(EPropertyFlags.OutParm) && Flags.HasFlag(EPropertyFlags.ReferenceParm);
         }
         

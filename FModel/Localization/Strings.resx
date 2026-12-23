@@ -714,6 +714,21 @@
   <data name="BlueprintViewer_Fit" xml:space="preserve">
     <value>Fit</value>
   </data>
+  <data name="BlueprintViewer_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="BlueprintViewer_CopyTip" xml:space="preserve">
+    <value>Copy selected nodes as Unreal Engine clipboard text (Ctrl+C). Copies the whole graph when nothing is selected.</value>
+  </data>
+  <data name="BlueprintViewer_Copied" xml:space="preserve">
+    <value>Copied {0} node(s) to the clipboard.</value>
+  </data>
+  <data name="BlueprintViewer_CopyFailed" xml:space="preserve">
+    <value>Could not copy to the clipboard: {0}</value>
+  </data>
+  <data name="BlueprintViewer_CopyNone" xml:space="preserve">
+    <value>Nothing to copy.</value>
+  </data>
   <data name="BlueprintViewer_Selection" xml:space="preserve">
     <value>Selection</value>
   </data>

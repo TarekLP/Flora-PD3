@@ -10,6 +10,7 @@ namespace FModel.BlueprintGraph.Nodes
 
         // Object to set this variable
         private GraphPin? ContextPin;
+        public bool HasContext => ContextPin != null;
         
         public PropertyData Property;
 

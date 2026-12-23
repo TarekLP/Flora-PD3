@@ -42,6 +42,8 @@ namespace FModel.BlueprintGraph.Engine
             public PinType PinCategory { get; set; }
             public PinType PinSubCategory { get; set; }
             public string PinSubCategoryObject;
+            // for map pins: class/enum/struct path of the value type, the key type lives in PinSubCategoryObject
+            public string PinValueTypeSubCategoryObject;
             public EPinContainerType ContainerType { get; set; }
             public bool IsReference { get; set; }
         }
@@ -241,6 +243,17 @@ namespace FModel.BlueprintGraph.Engine
         public string FunctionName;
         public InputEventPinType PinType;
         public InputEventType Type;
+        // raw binding data, used to rebuild the node properties in the Unreal clipboard format
+        public string ActionName;
+        public string InputActionPath;
+        public string InputActionClass;
+        public bool CtrlPressed;
+        public bool AltPressed;
+        public bool ShiftPressed;
+        public bool CmdPressed;
+        public bool ConsumeInput;
+        public bool ExecuteWhenPaused;
+        public bool OverrideParentBinding;
     }
     
     public struct WidgetAnimationEventData
@@ -256,6 +269,9 @@ namespace FModel.BlueprintGraph.Engine
         public string ComponentName;
         public string DelegateName;
         public string FunctionName;
+        // resolved while loading blueprint properties
+        public string ComponentClassPath;
+        public PropertyData? DelegateProperty;
     }
 
     public struct TimelineData

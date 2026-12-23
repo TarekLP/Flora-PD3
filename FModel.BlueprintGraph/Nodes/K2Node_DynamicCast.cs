@@ -12,8 +12,11 @@ namespace FModel.BlueprintGraph.Nodes
         public GraphPin AsObjectPin;
         public string ClassName;
         
+        public bool IsInterfaceCast { get; }
+
         public K2Node_DynamicCast(GraphPin ObjectPin, GraphPin AsObjectPin, string ClassName, KismetExpression Instr, bool IsInterface = false) : base($"Cast To {ClassName}", Instr)
         {
+            IsInterfaceCast = IsInterface;
             this.ObjectPin = ObjectPin;
             this.AsObjectPin = AsObjectPin;
             this.ClassName = ClassName;

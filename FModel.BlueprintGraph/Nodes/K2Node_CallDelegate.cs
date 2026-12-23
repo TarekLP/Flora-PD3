@@ -7,9 +7,11 @@ namespace FModel.BlueprintGraph.Nodes
     internal class K2Node_CallDelegate : BPNode
     {
         private string DelegateName;
+        public DelegateData DelegateData;
         public K2Node_CallDelegate(DelegateData data, List<GraphPin> Parms, KismetExpression Instr) : base($"Call {data.Name}", Instr)
         {
             this.DelegateName = data.Name;
+            DelegateData = data;
             MakePins(true, true, Parms, data.ContextInputPin);
         }
 

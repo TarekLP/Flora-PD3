@@ -18,7 +18,7 @@ namespace FModel.BlueprintGraph.Nodes
                 AddInputPin(ArrayContent[i]);
             }
 
-            GraphPinType PinType = MakePinType(Type.PinCategory);
+            GraphPinType PinType = Type;
             PinType.ContainerType = EPinContainerType.Array;
 
             GraphPin OutPin = new GraphPin("Array", EEdGraphPinDirection.EGPD_Output, PinType);

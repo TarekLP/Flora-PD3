@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\CUE4Parse\CUE4Parse-9539d4d86aef568f27957796249891d125d2c223\CUE4Parse\CUE4Parse.csproj" />
+    <InternalsVisibleTo Include="FModel.BlueprintGraph.Tests" />
   </ItemGroup>
 
   <ItemGroup>

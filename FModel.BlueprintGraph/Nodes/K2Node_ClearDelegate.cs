@@ -6,9 +6,11 @@ namespace FModel.BlueprintGraph.Nodes
     internal class K2Node_ClearDelegate : BPNode
     {
         private string DelegateName;
+        public DelegateData DelegateData;
         public K2Node_ClearDelegate(DelegateData data, KismetExpression Instr) : base($"Unbind all Events from {data.Name}", Instr)
         {
             this.DelegateName = data.Name;
+            DelegateData = data;
             MakePins(true, true, data.ContextInputPin);
         }
 

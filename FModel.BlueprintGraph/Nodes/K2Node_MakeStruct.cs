@@ -7,11 +7,19 @@ namespace FModel.BlueprintGraph.Nodes
 {
     internal class K2Node_MakeStruct : BPNode
     {
-        public K2Node_MakeStruct(string StructName, List<GraphPin> Pins, KismetExpression Instr) : base($"Make {StructName}", Instr)
+        public readonly string StructName;
+        public readonly string StructPath;
+
+        public K2Node_MakeStruct(string StructName, string StructPath, List<GraphPin> Pins, KismetExpression Instr) : base($"Make {StructName}", Instr)
         {
             MakePins(false, false);
+            this.StructName = StructName;
+            this.StructPath = StructPath;
 
-            GraphPin CaseExec = new GraphPin(StructName, Engine.EngineEnums.EEdGraphPinDirection.EGPD_Output, MakePinType(PinType.Struct));
+            GraphPinType outputType = MakePinType(PinType.Struct);
+            if (!string.IsNullOrEmpty(StructPath))
+                outputType.PinSubCategoryObject = StructPath;
+            GraphPin CaseExec = new GraphPin("Return Value", Engine.EngineEnums.EEdGraphPinDirection.EGPD_Output, outputType);
             AddOutputPin(CaseExec);
 
             foreach (GraphPin pin in Pins)

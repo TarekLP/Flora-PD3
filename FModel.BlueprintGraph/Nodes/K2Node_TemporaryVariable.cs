@@ -9,7 +9,7 @@ namespace FModel.BlueprintGraph.Nodes
 {
     public class K2Node_TemporaryVariable : BPNode
     {
-        private GraphPinType Type;
+        public GraphPinType Type;
         public string VarName;
         public GraphPin VarPin;
         public K2Node_TemporaryVariable(PropertyData prop, KismetExpression? instr) : base($"Local {prop.PinType.PinCategory}{GetNamePostfix(prop.Name)}", instr)

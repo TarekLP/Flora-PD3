@@ -18,7 +18,8 @@ namespace FModel.BlueprintGraph.ControlFlow.Statements
         {
             PropertyData firstStructVar = VarInstrToProperty(_structContext.StructExpression, Context.Global);
             string structVarName = firstStructVar.Name;
-            string structName = firstStructVar.PinType.PinSubCategoryObject.SubstringAfterLast('.');
+            string structPath = firstStructVar.PinType.PinSubCategoryObject;
+            string structName = structPath.SubstringAfterLast('.');
 
             List<GraphPin> structMembersPin = [];
 
@@ -30,7 +31,7 @@ namespace FModel.BlueprintGraph.ControlFlow.Statements
                 Context.BlockIndex++;
             }
 
-            K2Node_MakeStruct node = new K2Node_MakeStruct(structName, structMembersPin, _firstInstr);
+            K2Node_MakeStruct node = new K2Node_MakeStruct(structName, structPath, structMembersPin, _firstInstr);
             Context.AddNode(node);
             Context.LocalVars.Create(structVarName, node.GetFirstOutputParam()!);
         }

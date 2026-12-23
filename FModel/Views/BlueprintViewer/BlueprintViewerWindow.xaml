@@ -137,6 +137,7 @@
                 <DockPanel Grid.Column="2" Margin="0 5">
                     <DockPanel DockPanel.Dock="Top" Margin="0 0 0 5">
                         <Button DockPanel.Dock="Right" Content="{loc:Loc BlueprintViewer_Fit}" MinWidth="50" Margin="5 0 0 0" Click="OnFitClick" ToolTip="{loc:Loc BlueprintViewer_FitTip}" />
+                        <Button DockPanel.Dock="Right" Content="{loc:Loc BlueprintViewer_Copy}" MinWidth="50" Margin="5 0 0 0" Click="OnCopyClick" ToolTip="{loc:Loc BlueprintViewer_CopyTip}" />
                         <Button DockPanel.Dock="Right" Content="▼" Width="30" Margin="5 0 0 0" Click="OnSearchNextClick" ToolTip="{loc:Loc BlueprintViewer_SearchNextTip}" />
                         <Button DockPanel.Dock="Right" Content="▲" Width="30" Margin="5 0 0 0" Click="OnSearchPreviousClick" ToolTip="{loc:Loc BlueprintViewer_SearchPreviousTip}" />
                         <TextBlock x:Name="SearchCount" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="5 0 0 0" MinWidth="50" TextAlignment="Right" />

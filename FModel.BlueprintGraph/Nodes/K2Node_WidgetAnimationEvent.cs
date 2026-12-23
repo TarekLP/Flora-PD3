@@ -12,6 +12,7 @@ namespace FModel.BlueprintGraph.Nodes
     {
         public readonly string AnimationPropertyName;
         public readonly WidgetAnimationEventType Action;
+        public readonly string UserTag;
 
         public K2Node_WidgetAnimationEvent(string funcName, WidgetAnimationEventType action, string animationName, string userTag, KismetExpression? instr) : base(funcName, [],
             instr)
@@ -19,6 +20,7 @@ namespace FModel.BlueprintGraph.Nodes
             Name = $"Animation {(action == WidgetAnimationEventType.Started ? "Started" : "Finished")} {(userTag == None ? "" : $"Tag:{userTag} ")}({animationName})";
             Action = action;
             AnimationPropertyName = animationName;
+            UserTag = userTag;
         }
     }
 }

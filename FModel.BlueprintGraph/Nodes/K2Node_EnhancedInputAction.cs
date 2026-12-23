@@ -14,12 +14,16 @@ namespace FModel.BlueprintGraph.Nodes
         public GraphPin Canceled;
         public GraphPin Completed;
         public readonly string InputAction;
+        public readonly string InputActionPath;
+        public readonly string InputActionClass;
         
-        public K2Node_EnhancedInputAction(string funcName, string action, List<GraphPin> parms, KismetExpression? instr) : base(funcName, parms,
+        public K2Node_EnhancedInputAction(string funcName, string action, List<GraphPin> parms, KismetExpression? instr, string? inputActionPath = null, string? inputActionClass = null) : base(funcName, parms,
             instr)
         {
             Name = action;
             InputAction = action;
+            InputActionPath = inputActionPath ?? "";
+            InputActionClass = inputActionClass ?? "";
         }
         
         protected override void MakePins(bool needExec, bool needThen, List<GraphPin> parms)

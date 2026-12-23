@@ -11,12 +11,14 @@ namespace FModel.BlueprintGraph.Nodes
         public GraphPin Pressed;
         public GraphPin Released;
         public readonly string InputEventName;
+        public readonly string ActionName;
         
-        public K2Node_InputAction(string funcName, string eventName, List<GraphPin> parms, KismetExpression? instr) : base(funcName, parms,
+        public K2Node_InputAction(string funcName, string eventName, List<GraphPin> parms, KismetExpression? instr, string? actionName = null) : base(funcName, parms,
             instr)
         {
             Name = eventName;
             InputEventName = eventName;
+            ActionName = string.IsNullOrEmpty(actionName) || actionName == None ? eventName : actionName;
         }
         
         protected override void MakePins(bool needExec, bool needThen, List<GraphPin> parms)

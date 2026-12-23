@@ -19,12 +19,16 @@ namespace FModel.BlueprintGraph.Nodes
         public readonly GraphPin Finished;
         public readonly GraphPin Direction;
         public readonly Dictionary<string, GraphPin> Tracks = [];
+        public readonly List<(string PropertyName, string TrackName, GraphPin Pin)> TrackPins = [];
+        public readonly string TimelineGuid;
         
-        public K2Node_Timeline(string name, List<FloatTrack> tracks, KismetExpression? instr) : base(name, instr)
+        public K2Node_Timeline(string name, List<FloatTrack> tracks, KismetExpression? instr, string? timelineGuid = null) : base(name, instr)
         {
+            TimelineGuid = timelineGuid ?? "";
             GraphPinType execPinType = MakePinType(PinType.exec);
             GraphPinType floatPinType = MakePinType(PinType.Float);
             GraphPinType enumPinType = MakePinType(PinType.Enum);
+            enumPinType.PinSubCategoryObject = "/Script/Engine.ETimelineDirection";
 
             Play = new GraphPin("Play", Engine.EngineEnums.EEdGraphPinDirection.EGPD_Input, execPinType);
             PlayFromStart = new GraphPin("Play from Start", Engine.EngineEnums.EEdGraphPinDirection.EGPD_Input, execPinType);
@@ -52,6 +56,7 @@ namespace FModel.BlueprintGraph.Nodes
             {
                 GraphPin trackPin = new GraphPin(floatTrack.TrackName, Engine.EngineEnums.EEdGraphPinDirection.EGPD_Output, floatPinType);
                 Tracks.Add(floatTrack.TrackName, trackPin);
+                TrackPins.Add((floatTrack.PropertyName, floatTrack.TrackName, trackPin));
                 AddOutputPin(trackPin);
             }
         }

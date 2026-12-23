@@ -68,7 +68,11 @@ namespace FModel.BlueprintGraph.Decompiler
                 else
                 {
                     LocalVariablesStorage localVars = ParseFunctionArguments(GlobalContext.FunctionToDecompile);
-                    BPNode entryNode = new K2Node_FunctionEntry(GlobalContext.FunctionToDecompile.Name, localVars.GetLocalPins(), null);
+                    List<PropertyData> graphLocals = GlobalContext.FunctionLocals
+                        .Where(o => !o.IsFunctionParam() && !o.IsTempVar())
+                        .ToList();
+                    BPNode entryNode = new K2Node_FunctionEntry(GlobalContext.FunctionToDecompile.Name, localVars.GetLocalPins(), null,
+                        (uint)GlobalContext.FunctionToDecompile.FunctionFlags, graphLocals);
                     Graph.AddNode(entryNode);
                     InitTempVariables(localVars);
                     ControlFlowContext flowContext = new();
@@ -294,7 +298,7 @@ namespace FModel.BlueprintGraph.Decompiler
             // Decompiling every timeline before events so it will be possible to connect to it
             foreach (TimelineData timeline in GlobalContext.CurrentAsset.Timelines)
             {
-                K2Node_Timeline entryNode = new K2Node_Timeline(timeline.VariableName, timeline.FloatTracks, null);
+                K2Node_Timeline entryNode = new K2Node_Timeline(timeline.VariableName, timeline.FloatTracks, null, timeline.TimelineGuid);
                 Graph.AddNode(entryNode);
                 LocalVariablesStorage localVars = new();
                 foreach (var tempVar in tempVars.GetLocalVars())
@@ -317,7 +321,10 @@ namespace FModel.BlueprintGraph.Decompiler
             foreach (UFunction func in eventsList)
             {
                 LocalVariablesStorage localVars = GetEventParamPins(func);
-                BPNode entryNode = new K2Node_Event(func.Name, localVars.GetLocalPins(), null);
+                BPNode entryNode = new K2Node_Event(func.Name, localVars.GetLocalPins(), null)
+                {
+                    IsOverrideEvent = GlobalContext.CurrentAsset.IsOverrideEvent(func.Name)
+                };
                 Graph.AddNode(entryNode);
                 foreach (var tempVar in tempVars.GetLocalVars())
                     localVars.Create(tempVar.VarName, tempVar.ParamPin);
@@ -331,7 +338,7 @@ namespace FModel.BlueprintGraph.Decompiler
                 if (func == null)
                     continue;
                 LocalVariablesStorage localVars = GetEventParamPins(func);
-                BPNode entryNode = new K2Node_ComponentBoundEvent(func.Name, $"{data.DelegateName} ({data.ComponentName})", localVars.GetLocalPins(), null);
+                BPNode entryNode = new K2Node_ComponentBoundEvent(func.Name, data, localVars.GetLocalPins(), null);
                 Graph.AddNode(entryNode);
                 foreach (var tempVar in tempVars.GetLocalVars())
                     localVars.Create(tempVar.VarName, tempVar.ParamPin);
@@ -359,15 +366,15 @@ namespace FModel.BlueprintGraph.Decompiler
                     entryNode = inputEventEntries.GetValueOrDefault(data.Name) ?? data.Type switch
                     {
                         InputEventType.EnhancedInputAction =>
-                            new K2Node_EnhancedInputAction(func.Name, data.Name, localVars.GetLocalPins(), null),
+                            new K2Node_EnhancedInputAction(func.Name, data.Name, localVars.GetLocalPins(), null, data.InputActionPath, data.InputActionClass),
                         InputEventType.InputAction =>
-                            new K2Node_InputAction(func.Name, data.Name, localVars.GetLocalPins(), null),
+                            new K2Node_InputAction(func.Name, data.Name, localVars.GetLocalPins(), null, data.ActionName),
                         InputEventType.InputAxisAction =>
-                            new K2Node_InputAxisEvent(func.Name, data.Name, localVars.GetLocalPins(), null),
+                            new K2Node_InputAxisEvent(func.Name, data.Name, localVars.GetLocalPins(), null, data.ActionName),
                         InputEventType.Key =>
-                            new K2Node_InputKey(func.Name, data.Name, localVars.GetLocalPins(), null),
+                            new K2Node_InputKey(func.Name, data.Name, localVars.GetLocalPins(), null, data.ActionName),
                         InputEventType.InputAxisKey =>
-                            new K2Node_InputKey(func.Name, data.Name, localVars.GetLocalPins(), null),
+                            new K2Node_InputAxisKey(func.Name, data.Name, localVars.GetLocalPins(), null, data.ActionName),
                         _ => throw new ArgumentOutOfRangeException()
                     };
                     Graph.AddNode(entryNode);

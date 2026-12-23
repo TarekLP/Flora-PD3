@@ -38,6 +38,8 @@ namespace FModel.BlueprintGraph.Assets
         public readonly List<TimelineData> Timelines = [];
         
         public readonly string SuperStruct;
+        public readonly HashSet<string> OverridableEvents = new(StringComparer.Ordinal);
+        private bool _hasParentFunctionMap;
         
         public Asset(IPackage package, string name, bool reorderEvents = true)
         {
@@ -59,6 +61,37 @@ namespace FModel.BlueprintGraph.Assets
             ClassDefaultObject = GeneratedClass.ClassDefaultObject.Load<UObject>();
             SuperStruct = GeneratedClass.SuperStruct.ResolvedObject?.GetPathName() ?? "None";
             ProcessBPClass(reorderEvents);
+            CollectParentEvents();
+        }
+
+        private void CollectParentEvents()
+        {
+            try
+            {
+                UClass? parent = GeneratedClass?.SuperStruct.Load<UClass>();
+                while (parent != null)
+                {
+                    _hasParentFunctionMap = true;
+                    foreach (var name in parent.FuncMap.Keys)
+                        OverridableEvents.Add(name.ToString());
+                    if (parent.SuperStruct.IsNull)
+                        break;
+                    if (!parent.SuperStruct.TryLoad<UClass>(out parent) || parent == null)
+                        break;
+                }
+            }
+            catch
+            {
+                // mappings-only games may not expose parent functions; the exporter falls back to common event names
+            }
+        }
+
+        public bool IsOverrideEvent(string name)
+        {
+            if (_hasParentFunctionMap)
+                return OverridableEvents.Contains(name);
+            return name.StartsWith("Receive", StringComparison.Ordinal) ||
+                   name is "BeginPlay" or "Tick" or "EndPlay" or "Destroyed" or "OnConstruction" or "OnReset";
         }
 
         public bool IsEvent(UFunction? func) => _events.Contains(func);
@@ -224,6 +257,11 @@ namespace FModel.BlueprintGraph.Assets
                     foreach (var eventInfo in GetPropsValues<FScriptStruct>(eventsArray).Select(o => o.StructType).OfType<FStructFallback>())
                     {
                         string funcName = GetPropValueName(eventInfo, "FunctionNameToBind");
+
+                        string actionName = "";
+                        string actionPath = "";
+                        string actionClass = "";
+                        string keyName = "";
                         
                         string name = eventType switch
                         {
@@ -234,6 +272,61 @@ namespace FModel.BlueprintGraph.Assets
                             InputEventType.EnhancedInputAction => $"EnhancedInputAction {GetPropValue<FPackageIndex>(eventInfo, "InputAction")?.Name ?? "None"}",
                             _ => throw new ArgumentOutOfRangeException(),
                         };
+
+                        switch (eventType)
+                        {
+                            case InputEventType.Key:
+                                keyName = funcName.SubstringBefore("_K2Node_").SubstringAfter("InpActEvt_");
+                                break;
+                            case InputEventType.InputAxisKey:
+                                actionName = funcName.SubstringBefore("_K2Node_").SubstringAfter("InpAxisKeyEvt_");
+                                keyName = actionName;
+                                break;
+                            case InputEventType.InputAction:
+                            case InputEventType.InputAxisAction:
+                                actionName = GetPropValueName(eventInfo, eventType == InputEventType.InputAction ? "InputActionName" : "InputAxisName");
+                                break;
+                            case InputEventType.EnhancedInputAction:
+                            {
+                                FPackageIndex? actionIndex = GetPropValue<FPackageIndex>(eventInfo, "InputAction");
+                                if (actionIndex != null && !actionIndex.IsNull)
+                                {
+                                    actionPath = actionIndex.ResolvedObject?.GetPathName() ?? actionIndex.Name;
+                                    actionClass = actionIndex.ResolvedObject?.Class?.GetPathName() ?? "";
+                                }
+                                actionName = actionIndex?.Name ?? "";
+                                break;
+                            }
+                        }
+
+                        string chordKey = GetKeyChordName(eventInfo, "InputChord", "InputKey", "AxisKey", "Key");
+                        if (eventType is InputEventType.Key or InputEventType.InputAxisKey && !string.IsNullOrEmpty(chordKey))
+                            keyName = chordKey;
+
+                        bool GetBool(string propName)
+                        {
+                            return bool.TryParse(GetPropValue<object>(eventInfo, propName)?.ToString(), out bool value) && value;
+                        }
+
+                        string GetKeyChordName(AbstractPropertyHolder info, params string[] names)
+                        {
+                            foreach (var propName in names)
+                            {
+                                object? raw = GetPropValue<object>(info, propName);
+                                if (raw == null) continue;
+                                if (raw is FStructFallback chord)
+                                {
+                                    object? keyValue = chord.Properties.FirstOrDefault(o => o.Name == "Key" || o.Name == "KeyName")?.Tag?.GenericValue;
+                                    if (keyValue is FStructFallback keyStruct)
+                                        keyValue = keyStruct.Properties.FirstOrDefault(o => o.Name == "KeyName" || o.Name == "Key")?.Tag?.GenericValue;
+                                    if (keyValue != null && keyValue.ToString() is { Length: > 0 } keyText && keyText != "None")
+                                        return keyText;
+                                }
+                                if (raw.ToString() is { Length: > 0 } text && text != "None")
+                                    return text;
+                            }
+                            return "";
+                        }
 
                         InputEventPinType pinType;
                         
@@ -275,7 +368,23 @@ namespace FModel.BlueprintGraph.Assets
                                 throw new ArgumentOutOfRangeException();
                         }
                         
-                        result.Add(new() { Name = name, FunctionName = funcName, PinType = pinType, Type = eventType});
+                        result.Add(new()
+                        {
+                            Name = name,
+                            FunctionName = funcName,
+                            PinType = pinType,
+                            Type = eventType,
+                            ActionName = actionName,
+                            InputActionPath = actionPath,
+                            InputActionClass = actionClass,
+                            CtrlPressed = GetBool("bCtrlPressed"),
+                            AltPressed = GetBool("bAltPressed"),
+                            ShiftPressed = GetBool("bShiftPressed"),
+                            CmdPressed = GetBool("bCmdPressed"),
+                            ConsumeInput = GetBool("bConsumeInput"),
+                            ExecuteWhenPaused = GetBool("bExecuteWhenPaused"),
+                            OverrideParentBinding = GetBool("bOverrideParentBinding"),
+                        });
                     }
                 }
 
@@ -364,6 +473,8 @@ namespace FModel.BlueprintGraph.Assets
                 LoadedProperties.Add(prop.Name, prop);
             }
 
+            ResolveComponentDelegateProperties();
+
             UClass? superStruct = GeneratedClass;
             FPackageIndex currentPackageIndex = GeneratedClass.SuperStruct;
             while (superStruct.SuperStruct.TryLoad<UClass>(out superStruct) && superStruct != null)
@@ -395,6 +506,34 @@ namespace FModel.BlueprintGraph.Assets
                 }
             }
             
+        }
+
+        private void ResolveComponentDelegateProperties()
+        {
+            for (int i = 0; i < ComponentDelegates.Count; i++)
+            {
+                var data = ComponentDelegates[i];
+                PropertyData? componentProp = LoadedProperties.GetValueOrDefault(data.ComponentName)
+                    ?? ParentProperties.FirstOrDefault(o => o.Name.Equals(data.ComponentName, StringComparison.OrdinalIgnoreCase));
+                if (componentProp?.PropertyClassPackageIndex is { IsNull: false } componentIndex)
+                {
+                    try
+                    {
+                        UClass? componentClass = componentIndex.ResolvedObject?.Object?.Value as UClass ?? componentIndex.Load<UClass>();
+                        if (componentClass != null)
+                        {
+                            data.ComponentClassPath = componentClass.GetPathName();
+                            data.DelegateProperty = GetStructProperties(componentClass)
+                                .FirstOrDefault(o => o.Name.Equals(data.DelegateName, StringComparison.OrdinalIgnoreCase));
+                        }
+                    }
+                    catch
+                    {
+                        // ignore unresolvable components/delegates
+                    }
+                }
+                ComponentDelegates[i] = data;
+            }
         }
     }
 

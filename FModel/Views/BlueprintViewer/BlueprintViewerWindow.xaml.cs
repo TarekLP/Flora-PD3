@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
+using FModel.BlueprintGraph.Export;
 using FModel.BlueprintGraph.Nodes;
 using FModel.BlueprintGraph.Widgets;
 using FModel.Extensions;
@@ -586,12 +587,70 @@ public partial class BlueprintViewerWindow : IDockPanel
     private void OnSearchNextClick(object sender, RoutedEventArgs e) => StepSearch(1);
     private void OnSearchPreviousClick(object sender, RoutedEventArgs e) => StepSearch(-1);
     private void OnFitClick(object sender, RoutedEventArgs e) => GraphCanvas.ZoomToFit();
+    private void OnCopyClick(object sender, RoutedEventArgs e) => CopyGraphNodes();
+
+    /// <summary>Copies the selected nodes (or the whole graph) as Unreal Engine blueprint clipboard text.</summary>
+    private void CopyGraphNodes()
+    {
+        if (_viewModel.Current?.Graph is not { } graph)
+            return;
+
+        var selected = GraphCanvas.SelectedNodes.ToList();
+        var nodes = selected.Count > 0 ? selected : graph.Nodes;
+        var options = new BlueprintClipboardOptions
+        {
+            BlueprintClassPath = _viewModel.Asset?.GeneratedClass?.GetPathName(),
+            ParentClassPath = _viewModel.Asset?.SuperStruct,
+            FunctionName = _viewModel.Current.FunctionName,
+        };
+
+        string text;
+        try
+        {
+            text = BlueprintClipboardExporter.Export(graph, nodes, options);
+        }
+        catch (Exception ex)
+        {
+            _viewModel.SetStatusText(string.Format(L("BlueprintViewer_CopyFailed"), ex.Message));
+            return;
+        }
+
+        if (string.IsNullOrEmpty(text))
+        {
+            _viewModel.SetStatusText(L("BlueprintViewer_CopyNone"));
+            return;
+        }
+
+        var nodeCount = text.Split('\n').Count(o => o.StartsWith("Begin Object ", StringComparison.Ordinal));
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch (Exception ex)
+        {
+            _viewModel.SetStatusText(string.Format(L("BlueprintViewer_CopyFailed"), ex.Message));
+            return;
+        }
+        _viewModel.SetStatusText(string.Format(L("BlueprintViewer_Copied"), nodeCount));
+    }
 
     #region cross-blueprint navigation
 
     private void OnNodeContextRequested(BPNode node, GraphPin pin, Point position)
     {
         var menu = new ContextMenu { PlacementTarget = GraphCanvas };
+
+        var copy = new MenuItem
+        {
+            Header = GraphCanvas.SelectedNodes.Count > 1
+                ? $"{L("BlueprintViewer_Copy")} ({GraphCanvas.SelectedNodes.Count})"
+                : L("BlueprintViewer_Copy"),
+            InputGestureText = "Ctrl+C",
+            ToolTip = L("BlueprintViewer_CopyTip"),
+        };
+        copy.Click += (_, _) => CopyGraphNodes();
+        menu.Items.Add(copy);
+        menu.Items.Add(new Separator());
 
         if (pin != null && (_viewModel.Editor.FindWire(pin) != null || _viewModel.Editor.FindPinEdit(pin) != null))
         {
@@ -780,6 +839,11 @@ public partial class BlueprintViewerWindow : IDockPanel
         else if (!inTextBox && Keyboard.Modifiers == ModifierKeys.Control && (e.Key == Key.Z || e.Key == Key.Y))
         {
             if (e.Key == Key.Z) OnUndoClick(this, e); else OnRedoClick(this, e);
+            e.Handled = true;
+        }
+        else if (!inTextBox && Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.C)
+        {
+            CopyGraphNodes();
             e.Handled = true;
         }
         else if (e.Key == Key.F && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
