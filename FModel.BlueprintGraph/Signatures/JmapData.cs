@@ -123,7 +123,7 @@ public class JmapData : ISignatureProvider
             owner,
             JmapParser.NormalizePropertyType(prop.Type),
             GetPropertyFlags(prop.Flags),
-            prop.PropertyClass,
+            prop.Enum ?? prop.Inner?.Enum ?? prop.Container?.Enum ?? prop.PropertyClass,
             JmapParser.NormalizePropertyType(prop.Container?.Type ?? prop.Inner?.Type ?? "None"),
             JmapParser.NormalizePropertyType(prop.KeyProp?.Type ?? "None"),
             JmapParser.NormalizePropertyType(prop.ValueProp?.Type ?? "None"),
@@ -328,6 +328,9 @@ public class JmapData : ISignatureProvider
         [JsonPropertyName("property_class")]
         public string? PropertyClass { get; set; }
         
+        [JsonPropertyName("enum")]
+        public string? Enum { get; set; }
+
         [JsonPropertyName("interface_class")]
         public string? InterfaceClass { get; set; }
         
