@@ -57,6 +57,9 @@ public class BlueprintClipboardExporterTests
         Assert.True(text.Contains("Direction=\"EGPD_Output\""), text);
         Assert.True(text.Contains("PinType.PinSubCategoryMemberReference=(MemberParent=BlueprintGeneratedClass'\"/Game/Blueprints/BP_Test.BP_Test_C\"',MemberName=\"MyEvent\",MemberGuid="), text);
         Assert.True(!text.Contains("FriendlyName=\"Output Delegate\""), text);
+        // DefaultObject is an FString property in pin text; UE rejects an unquoted value and aborts pin import
+        Assert.DoesNotContain("DefaultObject=None", text);
+        Assert.DoesNotContain("DefaultObject=", text);
 
         // call function reference and pure flag
         Assert.True(text.Contains("Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name=\"K2Node_CallFunction_0\""), text);

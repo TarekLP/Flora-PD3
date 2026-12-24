@@ -670,7 +670,8 @@ namespace FModel.BlueprintGraph.Export
             if (defaultValue != null)
                 sb.Append(",DefaultValue=").Append(Quote(defaultValue));
 
-            sb.Append(",DefaultObject=").Append(defaultObject);
+            if (defaultObject != "None")
+                sb.Append(",DefaultObject=").Append(defaultObject);
 
             if (pin.Links.Count > 0)
             {
