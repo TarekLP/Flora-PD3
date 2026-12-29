@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>12</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Flora.Core</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);CS8618;CS8600;CS8601;CS8602;CS8603;CS8604;CS8625</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Flora.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CUE4Parse\CUE4Parse-9539d4d86aef568f27957796249891d125d2c223\CUE4Parse\CUE4Parse.csproj" />
+    <ProjectReference Include="..\CUE4Parse\CUE4Parse-9539d4d86aef568f27957796249891d125d2c223\CUE4Parse-Conversion\CUE4Parse-Conversion.csproj" />
+    <ProjectReference Include="..\UAssetAPI\UAssetAPI.csproj" />
+    <ProjectReference Include="..\FModel.BlueprintGraph\FModel.BlueprintGraph.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- In-process Bink Audio decoder, shared with the GUI. -->
+    <Compile Include="..\FModel\Framework\Audio\Binka\*.cs" Link="Audio\Binka\%(Filename)%(Extension)" />
+    <!-- Converts jmap mappings to the usmap format UAssetAPI needs. -->
+    <Compile Include="..\FModel\Framework\Mappings\UsmapWriter.cs" Link="Blueprints\UsmapWriter.cs" />
+  </ItemGroup>
+
+</Project>
