@@ -102,6 +102,21 @@
   <data name="Main_Load" xml:space="preserve">
     <value>Load</value>
   </data>
+  <data name="Main_ShowModdedPaks" xml:space="preserve">
+    <value>Show modded paks</value>
+  </data>
+  <data name="Main_Pak_MarkAsGameFile" xml:space="preserve">
+    <value>Mark as game file pak</value>
+  </data>
+  <data name="Main_Pak_UnmarkAsGameFile" xml:space="preserve">
+    <value>Unmark as game file pak</value>
+  </data>
+  <data name="Main_Pak_GameFileBadge" xml:space="preserve">
+    <value>GAME</value>
+  </data>
+  <data name="Main_Pak_ModdedBadge" xml:space="preserve">
+    <value>MODDED</value>
+  </data>
   <data name="Main_Section_GameArchives" xml:space="preserve">
     <value>GAME ARCHIVES</value>
   </data>

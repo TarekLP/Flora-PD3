@@ -121,18 +121,24 @@
         <Setter Property="ItemTemplate">
             <Setter.Value>
                 <DataTemplate>
-                    <Grid>
+                    <Grid ToolTip="{Binding ArchivePath}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="25" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
                         <Image x:Name="ListImage" Source="/Flora;component/Resources/archive.png"
                                Width="16" Height="16" HorizontalAlignment="Center" Margin="0 0 3 0" />
                         <TextBlock Grid.Column="1" HorizontalAlignment="Left" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Grid.Column="3" HorizontalAlignment="Right" Text="{Binding Length, Converter={x:Static converters:SizeToStringConverter.Instance}}" />
+                        <TextBlock x:Name="GameFileBadge" Grid.Column="2" Text="{loc:Loc Main_Pak_GameFileBadge}" FontSize="10" FontWeight="SemiBold"
+                                   Margin="6 0 0 0" VerticalAlignment="Center" Visibility="Collapsed"
+                                   Foreground="{DynamicResource {x:Static adonisUi:Brushes.AccentBrush}}" />
+                        <TextBlock x:Name="ModdedBadge" Grid.Column="2" Text="{loc:Loc Main_Pak_ModdedBadge}" FontSize="10" FontWeight="SemiBold"
+                                   Margin="6 0 0 0" VerticalAlignment="Center" Visibility="Collapsed"
+                                   Foreground="{DynamicResource {x:Static adonisUi:Brushes.ErrorBrush}}" />
+                        <TextBlock Grid.Column="3" Margin="8 0 0 0" HorizontalAlignment="Right" Text="{Binding Length, Converter={x:Static converters:SizeToStringConverter.Instance}}" />
                     </Grid>
                     <DataTemplate.Triggers>
                         <DataTrigger Binding="{Binding IsEnabled}" Value="True">
@@ -140,6 +146,12 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsEnabled}" Value="False">
                             <Setter TargetName="ListImage" Property="Source" Value="/Flora;component/Resources/archive_disabled.png" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsGameFilePak}" Value="True">
+                            <Setter TargetName="GameFileBadge" Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsModdedPak}" Value="True">
+                            <Setter TargetName="ModdedBadge" Property="Visibility" Value="Visible" />
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>

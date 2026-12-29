@@ -60,6 +60,7 @@ public partial class MainWindow
 
         DataContext = _applicationView;
         InitializeComponent();
+        DirectoryFilesListBox.PreviewMouseRightButtonDown += OnDirectoryFilesPreviewMouseRightButtonDown;
 
         RestoreWindowPlacement();
 
@@ -181,6 +182,7 @@ public partial class MainWindow
         await _applicationView.CUE4Parse.Initialize();
         await _applicationView.AesManager.InitAes();
         await _applicationView.UpdateProvider(true);
+        ShowModdedPaksCheckBox.IsChecked = UserSettings.Default.CurrentDir?.ShowModdedPaks == true;
 #if !DEBUG
         await _applicationView.CUE4Parse.InitInformation();
 #endif
@@ -494,6 +496,59 @@ public partial class MainWindow
         if (!_applicationView.Status.IsReady || sender is not ListBox listBox) return;
         UserSettings.Default.LoadingMode = ELoadingMode.Multiple;
         _applicationView.LoadingModes.LoadCommand.Execute(listBox.SelectedItems);
+    }
+
+    private void OnDirectoryFilesPreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not ListBox listBox) return;
+
+        var item = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject);
+        if (item == null || ItemsControl.ItemsControlFromItemContainer(item) != listBox || item.IsSelected)
+            return;
+
+        if ((Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Shift)) == 0)
+            listBox.SelectedItems.Clear();
+        item.IsSelected = true;
+    }
+
+    private static T FindAncestor<T>(DependencyObject element) where T : DependencyObject
+    {
+        for (; element != null; element = element is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element))
+            if (element is T match)
+                return match;
+        return null;
+    }
+
+    private void OnArchiveContextMenuOpened(object sender, RoutedEventArgs e)
+    {
+        var selected = DirectoryFilesListBox.SelectedItems.OfType<FileItem>().ToList();
+        var canEdit = selected.Count > 0 && _applicationView.Status.IsReady && UserSettings.Default.CurrentDir != null;
+        MarkAsGameFilePakMenuItem.IsEnabled = canEdit && selected.Any(file => !file.IsGameFilePak);
+        UnmarkAsGameFilePakMenuItem.IsEnabled = canEdit && selected.Any(file => file.IsGameFilePak);
+    }
+
+    private async void OnMarkAsGameFilePakClick(object sender, RoutedEventArgs e) => await SetSelectedGameFilePaksAsync(true);
+
+    private async void OnUnmarkAsGameFilePakClick(object sender, RoutedEventArgs e) => await SetSelectedGameFilePaksAsync(false);
+
+    private async Task SetSelectedGameFilePaksAsync(bool marked)
+    {
+        if (!_applicationView.Status.IsReady) return;
+
+        var selected = DirectoryFilesListBox.SelectedItems.OfType<FileItem>().ToList();
+        if (selected.Count == 0) return;
+
+        await _applicationView.SetGameFilePaksAsync(selected, marked);
+    }
+
+    private async void OnShowModdedPaksClick(object sender, RoutedEventArgs e)
+    {
+        var settings = UserSettings.Default.CurrentDir;
+        if (settings == null) return;
+
+        var show = ShowModdedPaksCheckBox.IsChecked == true;
+        if (!await _applicationView.SetShowModdedPaksAsync(show))
+            ShowModdedPaksCheckBox.IsChecked = settings.ShowModdedPaks;
     }
 
     private async void OnPreviewKeyDown(object sender, KeyEventArgs e)

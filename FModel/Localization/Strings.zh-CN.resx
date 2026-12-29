@@ -102,6 +102,21 @@
   <data name="Main_Load" xml:space="preserve">
     <value>加载</value>
   </data>
+  <data name="Main_ShowModdedPaks" xml:space="preserve">
+    <value>显示模组包</value>
+  </data>
+  <data name="Main_Pak_MarkAsGameFile" xml:space="preserve">
+    <value>标记为游戏文件包</value>
+  </data>
+  <data name="Main_Pak_UnmarkAsGameFile" xml:space="preserve">
+    <value>取消游戏文件包标记</value>
+  </data>
+  <data name="Main_Pak_GameFileBadge" xml:space="preserve">
+    <value>游戏</value>
+  </data>
+  <data name="Main_Pak_ModdedBadge" xml:space="preserve">
+    <value>模组</value>
+  </data>
   <data name="Main_Section_GameArchives" xml:space="preserve">
     <value>游戏归档</value>
   </data>
