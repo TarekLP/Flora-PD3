@@ -167,6 +167,14 @@ namespace FModel.Settings
             set => SetProperty(ref _isLoggerExpanded, value);
         }
 
+        private WindowPlacement _mainWindowPlacement;
+        /// <summary>Position and size of the main window when it was last closed; null until the first close.</summary>
+        public WindowPlacement MainWindowPlacement
+        {
+            get => _mainWindowPlacement;
+            set => SetProperty(ref _mainWindowPlacement, value);
+        }
+
         private GridLength _avalonImageSize = new (200);
         public GridLength AvalonImageSize
         {

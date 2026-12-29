@@ -19,6 +19,7 @@
     <ProjectReference Include="..\UAssetAPI\UAssetAPI.csproj" />
     <!-- UsmapWriter lives in the WPF app; compiled in directly to avoid referencing the executable -->
     <Compile Include="..\FModel\Framework\Mappings\UsmapWriter.cs" Link="Linked\UsmapWriter.cs" />
+    <Compile Include="..\FModel\Framework\WindowPlacement.cs" Link="Linked\WindowPlacement.cs" />
     <!-- the bytecode editing core has no WPF dependency -->
     <Compile Include="..\FModel\Framework\BlueprintEditing\KismetObjects.cs" Link="Linked\KismetObjects.cs" />
     <Compile Include="..\FModel\Framework\BlueprintEditing\KismetConstantPatcher.cs" Link="Linked\KismetConstantPatcher.cs" />

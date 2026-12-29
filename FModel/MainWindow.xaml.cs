@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using AvalonDock.Layout;
+using FModel.Framework;
 using FModel.Framework.Docking;
 using FModel.Services;
 using FModel.Settings;
@@ -60,6 +61,8 @@ public partial class MainWindow
         DataContext = _applicationView;
         InitializeComponent();
 
+        RestoreWindowPlacement();
+
         AssetsExplorer.ItemContainerGenerator.StatusChanged += ItemContainerGenerator_StatusChanged;
         AssetsListName.ItemContainerGenerator.StatusChanged += ItemContainerGenerator_StatusChanged;
         AssetsExplorer.SelectionChanged += (_, e) => SyncSelection(AssetsListName, e);
@@ -106,9 +109,50 @@ public partial class MainWindow
             return;
         }
 
+        SaveWindowPlacement();
         DockWorkspace.SaveLayout();
         Framework.BlueprintAgent.McpServer.Instance.Stop();
         _discordHandler.Dispose();
+    }
+
+    /// <summary>
+    /// Opens the window where it was last closed when that is still on a connected monitor; otherwise centers it on
+    /// the primary monitor at a size that fits its work area. This avoids Windows centering it on whichever monitor the
+    /// mouse cursor is on (CenterScreen) with a size meant for the primary monitor, which left it hanging off-screen.
+    /// </summary>
+    private void RestoreWindowPlacement()
+    {
+        var workAreas = ScreenLayout.GetWorkAreas(out var primaryWorkArea);
+        var saved = UserSettings.Default.MainWindowPlacement;
+        var restored = WindowPlacementHelper.Restore(saved, workAreas);
+        var bounds = restored ?? WindowPlacementHelper.GetDefaultBounds(primaryWorkArea);
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = bounds.Left;
+        Top = bounds.Top;
+        Width = bounds.Width;
+        Height = bounds.Height;
+        if (restored.HasValue && saved?.Maximized == true)
+            WindowState = WindowState.Maximized;
+    }
+
+    private void SaveWindowPlacement()
+    {
+        var restore = RestoreBounds;
+        var bounds = WindowState == WindowState.Normal
+            ? new WindowBounds(Left, Top, Width, Height)
+            : new WindowBounds(restore.Left, restore.Top, restore.Width, restore.Height);
+        if (bounds.IsEmpty)
+            return;
+
+        UserSettings.Default.MainWindowPlacement = new WindowPlacement
+        {
+            Left = bounds.Left,
+            Top = bounds.Top,
+            Width = bounds.Width,
+            Height = bounds.Height,
+            Maximized = WindowState == WindowState.Maximized
+        };
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
