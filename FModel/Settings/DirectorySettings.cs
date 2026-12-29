@@ -26,7 +26,9 @@ public class DirectorySettings : ViewModel, ICloneable
             Directories = old?.Directories ?? CustomDirectory.Default(gameName),
             AesKeys = old?.AesKeys ?? new AesResponse { MainKey = aes, DynamicKeys = null },
             LastAesReload = old?.LastAesReload ?? DateTime.Today.AddDays(-1),
-            CriwareDecryptionKey = old?.CriwareDecryptionKey ?? 0
+            CriwareDecryptionKey = old?.CriwareDecryptionKey ?? 0,
+            GameFilePaks = old?.GameFilePaks ?? new List<string>(),
+            ShowModdedPaks = old?.ShowModdedPaks ?? false
         };
     }
 
@@ -105,6 +107,22 @@ public class DirectorySettings : ViewModel, ICloneable
     {
         get => _criwareDecryptionKey;
         set => SetProperty(ref _criwareDecryptionKey, value);
+    }
+
+    private IList<string> _gameFilePaks = new List<string>();
+    /// <summary>Archives marked as original game files, stored relative to the game directory.</summary>
+    public IList<string> GameFilePaks
+    {
+        get => _gameFilePaks;
+        set => SetProperty(ref _gameFilePaks, value ?? new List<string>());
+    }
+
+    private bool _showModdedPaks;
+    /// <summary>Also show and mount unmarked (modded) archives while game file paks are configured.</summary>
+    public bool ShowModdedPaks
+    {
+        get => _showModdedPaks;
+        set => SetProperty(ref _showModdedPaks, value);
     }
 
     private bool Equals(DirectorySettings other)

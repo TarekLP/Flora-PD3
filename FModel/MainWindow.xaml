@@ -248,6 +248,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="5" />
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
@@ -267,6 +268,9 @@
                                     <Button Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3" Content="{loc:Loc Main_Load}"
                                             Command="{Binding LoadingModes.LoadCommand}" IsEnabled="{Binding Status.IsReady}"
                                             CommandParameter="{Binding SelectedItems, ElementName=DirectoryFilesListBox}" />
+                                    <CheckBox Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" x:Name="ShowModdedPaksCheckBox"
+                                              Content="{loc:Loc Main_ShowModdedPaks}" Margin="0 6 0 0"
+                                              IsEnabled="{Binding Status.IsReady}" Click="OnShowModdedPaksClick" />
                                 </Grid>
                                 <Grid DockPanel.Dock="Top">
                                     <Grid.RowDefinitions>
@@ -277,7 +281,14 @@
                                     </Grid.RowDefinitions>
 
                                     <Separator Grid.Row="0" Style="{StaticResource CustomSeparator}" Tag="{loc:Loc Main_Section_GameArchives}" />
-                                    <ListBox Grid.Row="1" x:Name="DirectoryFilesListBox" Style="{StaticResource DirectoryFilesListBox}" MouseDoubleClick="OnMouseDoubleClick" />
+                                    <ListBox Grid.Row="1" x:Name="DirectoryFilesListBox" Style="{StaticResource DirectoryFilesListBox}" MouseDoubleClick="OnMouseDoubleClick">
+                                        <ListBox.ContextMenu>
+                                            <ContextMenu x:Name="ArchiveContextMenu" Opened="OnArchiveContextMenuOpened">
+                                                <MenuItem x:Name="MarkAsGameFilePakMenuItem" Header="{loc:Loc Main_Pak_MarkAsGameFile}" Click="OnMarkAsGameFilePakClick" />
+                                                <MenuItem x:Name="UnmarkAsGameFilePakMenuItem" Header="{loc:Loc Main_Pak_UnmarkAsGameFile}" Click="OnUnmarkAsGameFilePakClick" />
+                                            </ContextMenu>
+                                        </ListBox.ContextMenu>
+                                    </ListBox>
                                     <Separator Grid.Row="2" Style="{StaticResource CustomSeparator}" Tag="{loc:Loc Main_Section_Information}" />
                                     <StackPanel Grid.Row="3" Orientation="Vertical" Margin="0 0 0 5">
                                         <Grid HorizontalAlignment="Stretch">

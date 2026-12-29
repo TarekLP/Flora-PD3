@@ -67,6 +67,10 @@ namespace CUE4Parse.FileProvider.Vfs
         public IReadOnlyDictionary<FPackageId, GameFile> FilesById => Files.ById;
 
         public IAesVfsReader.CustomEncryptionDelegate? CustomEncryption { get; set; }
+
+        /// <summary>When set, archives whose path does not pass this filter are skipped during registration.</summary>
+        public Func<string, bool>? VfsFilter { get; set; }
+
         public event EventHandler<int>? VfsRegistered;
         public event EventHandler<int>? VfsMounted;
         public event EventHandler<int>? VfsUnmounted;
@@ -257,6 +261,12 @@ namespace CUE4Parse.FileProvider.Vfs
 
         protected void PostLoadReader(AbstractAesVfsReader reader, bool isConcurrent = true)
         {
+            if (VfsFilter != null && !VfsFilter(reader.Path))
+            {
+                reader.Dispose();
+                return;
+            }
+
             if (reader.IsEncrypted)
                 _requiredKeys.TryAdd(reader.EncryptionKeyGuid, null);
 

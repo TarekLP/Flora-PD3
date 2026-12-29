@@ -1,8 +1,9 @@
 using FModel.Framework;
+using FModel.Settings;
+using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Data;
 using CUE4Parse.Compression;
@@ -20,6 +21,16 @@ public class FileItem : ViewModel
         get => _name;
         private set => SetProperty(ref _name, value);
     }
+
+    /// <summary>Full path of the archive on disk (empty for non-archive items such as AES keys).</summary>
+    public string ArchivePath { get; }
+
+    /// <summary>Stable key used to store whether this archive is a game file pak.</summary>
+    public string ArchiveKey { get; }
+
+    public bool IsGameFilePak { get; }
+
+    public bool IsModdedPak { get; }
 
     private long _length;
     public long Length
@@ -93,6 +104,12 @@ public class FileItem : ViewModel
         Key = string.Empty;
         FileCount = reader is IoStoreReader storeReader ? (int) storeReader.TocResource.Header.TocEntryCount - 1 : 0;
         CompressionMethods = reader.CompressionMethods;
+
+        var settings = UserSettings.Default.CurrentDir;
+        ArchivePath = reader.Path;
+        ArchiveKey = GameFilePaks.GetArchiveKey(settings?.GameDirectory, reader.Path);
+        IsGameFilePak = GameFilePaks.IsMarked(settings, ArchiveKey);
+        IsModdedPak = !IsGameFilePak && GameFilePaks.HasMarks(settings);
     }
 
     public override string ToString()
@@ -107,18 +124,23 @@ public class GameDirectoryViewModel : ViewModel
     public readonly ObservableCollection<FileItem> DirectoryFiles;
     public ICollectionView DirectoryFilesView { get; }
 
-    private readonly Regex _hiddenArchives = new(@"^(?!global|pakchunk.+(optional|ondemand)\-).+(pak|utoc)$", // should be universal
-        RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
     public GameDirectoryViewModel()
     {
         DirectoryFiles = new ObservableCollection<FileItem>();
         DirectoryFilesView = new ListCollectionView(DirectoryFiles) { SortDescriptions = { new SortDescription("Name", ListSortDirection.Ascending) } };
     }
 
+    public void Clear()
+    {
+        if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess())
+            dispatcher.Invoke(() => DirectoryFiles.Clear());
+        else
+            DirectoryFiles.Clear();
+    }
+
     public void Add(IAesVfsReader reader)
     {
-        if (!_hiddenArchives.IsMatch(reader.Name)) return;
+        if (!GameFilePaks.IsVisibleArchive(reader.Name)) return;
 
         var fileItem = new FileItem(reader);
         Application.Current.Dispatcher.Invoke(() => DirectoryFiles.Add(fileItem));
@@ -126,7 +148,7 @@ public class GameDirectoryViewModel : ViewModel
 
     public void Verify(IAesVfsReader reader)
     {
-        if (DirectoryFiles.FirstOrDefault(x => x.Name == reader.Name) is not { } file) return;
+        if (Find(reader) is not { } file) return;
 
         file.IsEnabled = true;
         file.MountPoint = reader.MountPoint;
@@ -135,7 +157,14 @@ public class GameDirectoryViewModel : ViewModel
 
     public void Disable(IAesVfsReader reader)
     {
-        if (DirectoryFiles.FirstOrDefault(x => x.Name == reader.Name) is not { } file) return;
+        if (Find(reader) is not { } file) return;
         file.IsEnabled = false;
+    }
+
+    private FileItem Find(IAesVfsReader reader)
+    {
+        return DirectoryFiles.FirstOrDefault(x => !string.IsNullOrEmpty(x.ArchivePath)
+            ? string.Equals(x.ArchivePath, reader.Path, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(x.Name, reader.Name, StringComparison.OrdinalIgnoreCase));
     }
 }

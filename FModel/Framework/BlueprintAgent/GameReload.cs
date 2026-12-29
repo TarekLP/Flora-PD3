@@ -77,6 +77,9 @@ public static class GameReload
         return pending;
     }
 
+    /// <summary>Whether an open blueprint or DataTable has unsaved edits that closing the editors would lose.</summary>
+    public static bool HasPendingEdits() => PendingEdits().Count > 0;
+
     /// <summary>
     /// Called before the tools that look things up in the game. Reloads when the files changed and nothing has pending edits;
     /// returns a note for the tool result (null when nothing happened).
@@ -117,6 +120,7 @@ public static class GameReload
         var cue4Parse = application.CUE4Parse;
         var before = cue4Parse.Provider.Files.Count; // read before ClearProvider empties it
         cue4Parse.ClearProvider();
+        cue4Parse.GameDirectory.Clear();
         await ApplicationService.ThreadWorkerView.Begin(cancellationToken =>
         {
             cue4Parse.Provider.ClearAllVfs();

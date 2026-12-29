@@ -9,6 +9,7 @@ using System.Windows;
 using CUE4Parse_Conversion.Textures.BC;
 using CUE4Parse.Compression;
 using CUE4Parse.Encryption.Aes;
+using CUE4Parse.FileProvider;
 using CUE4Parse.UE4.Objects.Core.Misc;
 using CUE4Parse.UE4.VirtualFileSystem;
 using FModel.Extensions;
@@ -252,21 +253,74 @@ public class ApplicationViewModel : ViewModel
         if (!isLaunch && !AesManager.HasChange) return;
 
         CUE4Parse.ClearProvider();
+        var aes = GetCurrentAesKeys();
         await ApplicationService.ThreadWorkerView.Begin(cancellationToken =>
         {
-            // TODO: refactor after release, select updated keys only
-            var aes = AesManager.AesKeys.Select(x =>
-            {
-                cancellationToken.ThrowIfCancellationRequested(); // cancel if needed
-
-                var k = x.Key.Trim();
-                if (k.Length != 66) k = Constants.ZERO_64_CHAR;
-                return new KeyValuePair<FGuid, FAesKey>(x.Guid, new FAesKey(k));
-            });
-
+            cancellationToken.ThrowIfCancellationRequested(); // cancel if needed
             CUE4Parse.LoadVfs(aes);
             AesManager.SetAesKeys();
         });
+        RaisePropertyChanged(nameof(GameDisplayName));
+    }
+
+    private List<KeyValuePair<FGuid, FAesKey>> GetCurrentAesKeys()
+    {
+        // TODO: refactor after release, select updated keys only
+        return AesManager.AesKeys.Select(x =>
+        {
+            var k = x.Key.Trim();
+            if (k.Length != 66) k = Constants.ZERO_64_CHAR;
+            return new KeyValuePair<FGuid, FAesKey>(x.Guid, new FAesKey(k));
+        }).ToList();
+    }
+
+    /// <summary>Marks or unmarks archives as game file paks and reloads the provider with the new filter.</summary>
+    public async Task<bool> SetGameFilePaksAsync(IEnumerable<FileItem> archives, bool marked)
+    {
+        if (UserSettings.Default.CurrentDir is not { } settings || !Status.IsReady) return false;
+
+        var keys = archives.Select(archive => archive.ArchiveKey).Where(key => !string.IsNullOrEmpty(key)).ToList();
+        if (keys.Count == 0) return false;
+
+        var changed = keys.Any(key => GameFilePaks.IsMarked(settings, key) != marked);
+        if (!changed) return true;
+        if (!CanReloadArchives()) return false;
+
+        GameFilePaks.SetMarked(settings, keys, marked);
+        UserSettings.Save();
+        await ReloadArchivesAsync();
+        return true;
+    }
+
+    /// <summary>Shows or hides unmarked (modded) archives while game file paks are configured.</summary>
+    public async Task<bool> SetShowModdedPaksAsync(bool show)
+    {
+        if (UserSettings.Default.CurrentDir is not { } settings || !Status.IsReady) return false;
+        if (settings.ShowModdedPaks == show) return true;
+        if (!CanReloadArchives()) return false;
+
+        settings.ShowModdedPaks = show;
+        UserSettings.Save();
+        if (GameFilePaks.HasMarks(settings))
+            await ReloadArchivesAsync();
+        return true;
+    }
+
+    private bool CanReloadArchives()
+    {
+        if (!FModel.Framework.BlueprintAgent.GameReload.HasPendingEdits())
+            return true;
+
+        MessageBox.Show("Save or close open blueprints and DataTables with unsaved edits before changing game file paks.", "Game file paks",
+            MessageBoxButton.OK, MessageBoxImage.Warning);
+        return false;
+    }
+
+    private async Task ReloadArchivesAsync()
+    {
+        if (CUE4Parse.Provider is StreamedFileProvider) return;
+
+        await FModel.Framework.BlueprintAgent.GameReload.ReloadAsync(false);
         RaisePropertyChanged(nameof(GameDisplayName));
     }
 
